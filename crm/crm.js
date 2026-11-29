@@ -1146,7 +1146,7 @@ function kCallPrepHTML(k, logs) { // 電訪分頁：流程模板套進這個人�
     const baseQ = Q.qs.filter((q) => q.kind === 'base'), ageQ = Q.qs.filter((q) => q.kind === 'age' && (!age || ageNorm(q.age) === age)), hearQ = Q.qs.filter((q) => q.kind === 'hear'), polQ = Q.qs.filter((q) => q.kind === 'pol'), tagQ = Q.qs.filter((q) => q.kind === 'tag' && (k.tags || []).includes(q.tag)), endQ = Q.qs.filter((q) => q.kind === 'end');
     const confBox = baseQ.length ? `<div class="kqbox"><div class="kqbt">確認資料時順口問一句 <span class="sub">挑一兩題就好</span></div>${baseQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '';
     const ageBox = polQ.length || ageQ.length || hearQ.length ? `<div class="kqbox kqage">${polQ.map((q) => kqRowHTML(k, { ...q, title: '📋 ' + q.title })).join('')}${ageQ.map((q) => kqRowHTML(k, { ...q, title: '🎯 ' + q.title })).join('')}${hearQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '';
-    const tagBox = (endQ.length ? `<div class="kqbox kqend">${endQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '') + (tagQ.length ? `<div class="kqbox kqtag">${tagQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '');
+    const tagBox = (endQ.length ? `<div class="kqbox kqend">${endQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '') + (tagQ.length ? `<div class="kqbox kqtag">${tagQ.map((q) => kqRowHTML(k, q) + (q.id === 'q_unv' ? '<button class="btn sm kcways" data-cways="1">📋 不用見面的方法・步驟圖</button>' : '')).join('')}</div>` : '');
     const tailBox = Q.foot ? `<div class="kclue3">${String(Q.foot).split('\n').map((x) => `<div>${cfEm(x)}</div>`).join('')}</div>` : '';
     const m = dom(midHTML), kids = [...(m.querySelector('.cfrich') || m).children], at = (ch) => kids.find((x) => x.textContent.trim().startsWith(ch));
     const put = (ch, html) => { if (!html) return false; const el = at(ch); if (!el) return false; el.insertAdjacentHTML('beforebegin', html); return true; };
@@ -2480,6 +2480,15 @@ async function drawThumbTo(cv, d, solid) {
   d.masks.forEach((m) => x.fillRect((cv.width - w) / 2 + m.x * w, (cv.height - h) / 2 + m.y * h, m.w * w, m.h * h));
   drawMarks(x, d.marks, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
 }
+function openContactWays() { // ⑦ 旁邊的按鈕：客戶不見面時能做的實質接觸＋步驟圖（內容存在自己的資料裡，可以改）
+  let n = notes().find((x) => x.cwKey === 'unv'); if (!n) n = Vault.put('notes', { kind: 'tpl', line: '通用', group: 'LINE', channels: ['LINE'], cat: '', title: '不用見面的實質接觸', body: '', images: [], cwKey: 'unv' });
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${esc(n.title || '不用見面的實質接觸')}</h2><button class="btn" id="cwE">編輯</button>${n.body || (n.images || []).length ? '<button class="btn" id="cwS">傳給客戶</button>' : ''}<button class="btn pri" id="cwX">關閉</button></div><div class="ovbody" style="flex-direction:column;max-width:760px;margin:0 auto;width:100%">${n.body ? `<pre class="cwbody">${linkify(esc(n.body))}</pre>` : '<div class="empty">還沒有內容。按右上「編輯」，把方法貼進來、加上步驟圖。<br>這份也會出現在「範本」頁，可以直接傳給客戶。</div>'}${(n.images || []).map((f) => `<button class="cwimg" data-v="${f}"><img data-fid="${f}" alt=""></button>`).join('')}</div></div>`;
+  ov.querySelectorAll('img[data-fid]').forEach(async (im) => { const u = await Files.url(im.dataset.fid).catch(() => null); if (u && im.isConnected) im.src = u; });
+  const close = () => { ov.innerHTML = ''; };
+  $('cwX').onclick = close; $('cwE').onclick = () => { close(); editNote(n.id); };
+  if ($('cwS')) $('cwS').onclick = () => { close(); openSend(Vault.get('notes', n.id), null); };
+  ov.querySelectorAll('.cwimg').forEach((b) => (b.onclick = () => openViewer({ fileId: b.dataset.v, name: n.title })));
+}
 function nimgsHTML(n, max) { const all = n.images || [], cut = max && all.length > max ? max - 1 : all.length; return all.length ? `<div class="nimgs">${all.slice(0, cut).map((f) => `<button class="nimg" data-nimg="${f}" data-ntitle="${esc(n.title)}" aria-label="放大看圖"><img data-fid="${f}" alt=""></button>`).join('')}${cut < all.length ? `<button class="nimg more" data-sopopen="${n.id}">＋${all.length - cut}</button>` : ''}</div>` : ''; }
 function drawThumbs() {
   const ccl = curClient(); document.querySelectorAll('[data-cthumb]').forEach((cv) => { const d = ccl?.docs[+cv.dataset.cthumb]; if (d) drawThumbTo(cv, d, false); });
@@ -2627,6 +2636,7 @@ app.addEventListener('click', async (e) => {
   if (d.tg) { S.tplGroup = S.tplGroup === d.tg ? '全部' : d.tg; App.render(); return; }
   if (d.tgg) { S.tg = d.tgg; S.tplCat = '全部'; if (d.tgg === '全部') S.tplGroup = '全部'; App.render(); return; }
   if (d.tc) { S.tplCat = d.tc; App.render(); return; }
+  if (d.cways) { openContactWays(); return; }
   if (d.nimg) { openViewer({ fileId: d.nimg, name: d.ntitle || '附圖' }); return; }
   if (d.delnote) { if (armConfirm(b, '確定刪除？')) { (Vault.get('notes', d.delnote)?.images || []).forEach((f) => Files.remove(f)); Vault.del('notes', d.delnote); App.render(); } return; }
   if (d.editnote) { const n = Vault.get('notes', d.editnote); if (n && (n.kind === 'tpl' || n.kind === 'sop') && (S.view === 'tpl' || S.view === 'sop') && !ov.innerHTML) { S.ninl = n.id; App.render(); const ta = app.querySelector('.inlb'); if (ta) { fitNote(ta); ta.focus(); } return; } editNote(d.editnote); return; }
