@@ -1114,7 +1114,7 @@ function callListHTML() {
   ${areas.length ? `<div class="chips subchips"><span class="sub" style="align-self:center">地區</span>${['全部', ...areas].map((x) => `<button class="chip${S.kar === x ? ' on' : ''}" data-kar="${esc(x)}">${esc(x)} <span class="cnt">${x === '全部' ? all.length : all.filter((k) => kArea(k) === x).length}</span></button>`).join('')}</div>` : ''}</div>
   <div class="list">${list.length ? list.map((k) => { const l = logsOf(k)[0], due = k.nextDate && k.status !== '結案' && k.nextDate <= today; return `<button class="item${k.id === S.ksel ? ' on' : ''}" data-ksel="${k.id}"><span class="t"><span>${k.no ? `<span class="kno">${esc(k.no)}</span>` : ''}${esc(k.name || '未填姓名')}</span><span class="pill ${stCls(k.status)}">${esc(k.status)}</span></span><span class="s">${k.level ? `<b class="lvl lv-${esc(k.level)}">${esc(k.level)}</b> ` : ''}${k.area ? esc(k.area) + ' · ' : ''}${l ? `上次 ${fmtDay(l.date).slice(5)} ${esc(l.result)}` : '還沒打過'}${k.nextDate && k.status !== '結案' ? ` · <span class="${due ? 'due' : ''}">下次 ${fmtDay(k.nextDate).slice(5)}</span>` : ''}${k.source ? ' · ' + esc(k.source) : ''}</span></button>`; }).join('') : `<div class="empty">${all.length ? '沒有符合的對象。' : '還沒有服務件名單。按「匯入名單」一次貼上很多人，或「＋ 新增」一個一個加。'}</div>`}</div></section>`;
 }
-const PTYPES = ['醫療', '意外', '壽險', '癌症', '重大傷病', '長照', '儲蓄／年金', '投資型'];
+const PTYPES = ['住院', '手術', '意外', '實支', '壽險', '癌症', '重大傷病', '長照', '儲蓄／年金', '投資型'];
 const kAgeOpts = () => { const cnt = new Map(); calls().forEach((o) => (o.tags || []).filter(isAgeTag).forEach((t) => { const n = ageNorm(t); const m = cnt.get(n) || new Map(); m.set(t, (m.get(t) || 0) + 1); cnt.set(n, m); }));
   ['20-29', '30-44', '45-59', '60以上'].forEach((n) => { if (!cnt.has(n)) cnt.set(n, new Map([[n, 0]])); });
   return [...cnt].map(([n, m]) => [n, [...m].sort((a, b) => b[1] - a[1])[0][0]]).sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10)); };
@@ -1143,7 +1143,7 @@ function kCallPrepHTML(k, logs) { // 電訪分頁：流程模板套進這個人�
     <div class="kpleft"><div class="kprow"><b class="kph">打之前</b><span class="klab">年齡</span>${kAgeOpts().map(([n, raw]) => `<button class="tag sm${age === n ? ' on' : ''}" data-kage="${esc(raw)}">${esc(n)}</button>`).join('')}</div>
      <div class="kprow"><b class="kph"></b><span class="klab">要確認</span><button class="tag sm${k.needBen ? ' on' : ''}" data-kchk="needBen">受益人</button><button class="tag sm${k.needJob ? ' on' : ''}" data-kchk="needJob">職業類別</button>${pre ? `<button class="linkbtn" data-act="kpretip">${S.kpretip ? '收起提醒' : '提醒'}</button>` : ''}</div>
      <div class="kprow"><b class="kph"></b><span class="klab">備註</span><input class="kpnote" id="kf_prepNote" data-kf="prepNote" value="${esc(k.prepNote)}" placeholder="打之前想到的，例如：保單快滿期"></div></div>
-    <div class="kptri"><span class="klab">已有</span><div class="kptri3"><div>${['長照'].map(PTB).join('')}<b>失能</b></div><div>${['重大傷病', '癌症'].map(PTB).join('')}</div><div>${['醫療', '意外'].map(PTB).join('')}<b>實支實付</b></div></div></div>
+    <div class="kptri"><span class="klab">已有</span><div class="kptri3"><div>${['長照'].map(PTB).join('')}<b>失能</b></div><div>${['重大傷病', '癌症'].map(PTB).join('')}</div><div>${[...((curCall()?.ptypes || []).includes('醫療') ? ['醫療'] : []), '住院', '手術', '意外', '實支'].map(PTB).join('')}</div></div></div>
     <div class="kpside">${['壽險', '儲蓄／年金', '投資型'].map(PTB).join('')}</div>
    </div>
     ${pre && S.kpretip ? `<div class="kpretip">${cfRichBody(pre)}</div>` : ''}</div>
