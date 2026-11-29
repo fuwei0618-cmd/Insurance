@@ -953,6 +953,9 @@ const kArea = (k) => k.area || areaOf(k.addr) || '';
 const areaRank = (a) => { const i = AREA_ORDER.indexOf(a); return i < 0 ? (a ? 100 : 999) : i; };
 const areaSort = (a, b) => areaRank(a) - areaRank(b) || a.localeCompare(b, 'zh-Hant');
 const callTags = () => [...new Set(calls().flatMap((k) => k.tags || []))];
+function normAgeTags() { // 「60以上」和「60歲以上」是同一組：統一寫成「60歲以上」
+  calls().forEach((k) => { if (!(k.tags || []).some((t) => /^\d{1,2}\s*以上$/.test(t))) return; k.tags = [...new Set(k.tags.map((t) => t.replace(/^(\d{1,2})\s*以上$/, '$1歲以上')))]; Vault.put('calls', k); });
+}
 const isAgeTag = (t) => /^\d{1,2}\s*[-~～－]\s*\d{1,2}(歲)?$|^\d{1,2}\s*歲?以上$/.test(t); // 20-29、60以上、60歲以上
 const ageRank = (k) => { const t = (k.tags || []).find(isAgeTag); if (!t) return 50; return -parseInt(t, 10); }; // 年紀大的組先打
 const callRank = (k) => (k.other ? 9 : (k.tags || []).some((t) => !isAgeTag(t)) ? 0 : k.line ? 1 : 2);
@@ -1022,6 +1025,7 @@ function kCallBarHTML(k) {
 function callTableHTML() {
   const all = calls(), q = S.q.trim(), hhs = callHouseholds(all), grpOf = (k) => hhs.get(hhKey(k));
   const areas = [...new Set(all.map(kArea).filter(Boolean))].sort(areaSort); if (S.kar !== '全部' && !areas.includes(S.kar)) S.kar = '全部';
+  normAgeTags();
   const tags = [...callTags(), ...vslotChips()]; if (!['全部', ...KMARKS, ...tags].includes(S.kmark)) S.kmark = '全部';
   const markOk = kMarkOkFn(hhs);
   const funF = S.kfun && (kFunnel().find((x) => x[0] === S.kfun) || [])[1];
