@@ -484,7 +484,8 @@ select.linktpl{border:1px solid var(--line);background:var(--surface);border-rad
 .gstep b{min-width:22px;text-align:center}
 .kno{font-size:11px;color:var(--muted);margin-right:6px;font-family:var(--f-num,inherit)}
 .kfunnel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
-.kfunnel div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;align-items:center;min-width:64px}
+.kfunnel button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;align-items:center;min-width:64px}
+.kfunnel button.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
 .kfunnel span{font-size:12px;color:var(--muted)}.kfunnel b{font-size:20px;font-weight:600}
 .kfunnel i{color:var(--muted);font-style:normal}
 .ktablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -979,3 +980,7 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .inlcard .inlb{font:inherit;line-height:1.7;border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;box-sizing:border-box;min-height:160px;resize:vertical;background:var(--card)}
 .inlcard{outline:2px solid var(--accent);outline-offset:-1px}
 .mini button.pri{background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px}
+
+.chips.kmain .chip{font-weight:600}
+.chips.kmain .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chips.kmain .chip.on .cnt{color:#fff}
