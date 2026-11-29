@@ -1002,3 +1002,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .kcways{margin-top:8px;background:var(--card);border-color:var(--info);color:var(--info);font-weight:600}
 .cwbody{white-space:pre-wrap;font:inherit;line-height:1.8;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 .cwimg{border:0;padding:0;background:none;cursor:zoom-in;margin:0 0 10px}.cwimg img{width:100%;border-radius:10px;border:1px solid var(--line)}
+
+.wide>.ktablewrap,.wide .ktablewrap{flex:0 0 auto;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow:auto;min-height:320px}
