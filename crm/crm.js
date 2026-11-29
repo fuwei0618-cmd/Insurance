@@ -2260,9 +2260,10 @@ function sopHTML() {
   ${lineFilter('nline')}<div class="chips">${['全部', ...GROUPS.map((x) => x.name), '通用'].map((x) => `<button class="chip${S.sg === x ? ' on' : ''}" data-sg="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip chipedit" data-act="editcats">⚙ 編輯分類</button></div>
   ${g ? `<div class="chips subchips">${['全部', ...g.cats].map((x) => `<button class="chip${S.sc === x ? ' on' : ''}" data-sc="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
   ${tagShown('kinds', S.nline) ? tagRow('kinds', S.sk, 'sk') : ''}${tagShown('tools', S.nline) ? tagRow('tools', S.st, 'st') : ''}${tagShown('pkinds', S.nline) ? tagRow('pkinds', S.spk, 'spk') : ''}${tagShown('mkinds', S.nline) ? tagRow('mkinds', S.smk, 'smk') : ''}
-  <div class="cards">${list.map((n) => { const open = S.sopOpen === n.id, long = (n.body || '').split('\n').length > 8 || (n.body || '').length > 260 || (n.images || []).length > 4; return `<div class="card sopcard${open ? ' open' : ''}"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3>${tagPills(n) ? `<div class="tagpills">${tagPills(n)}</div>` : ''}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n, open ? 0 : 4)}${long ? `<button class="linkbtn" data-sopopen="${n.id}">${open ? '收起' : '展開全部'}</button>` : ''}${sopTplsHTML(n, null)}<div class="mini">${/https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`; }).join('') || `<div class="empty">${notes().some((n) => n.kind === 'sop') ? '這個篩選沒有符合的 SOP。' : '還沒有流程。按右上角「＋ 新增 SOP」。'}</div>`}</div>
+  <div class="cards">${list.map((n) => { const open = S.sopOpen === n.id, long = (n.body || '').split('\n').length > 8 || (n.body || '').length > 260 || (n.images || []).length > 4; if (S.ninl === n.id) return `<div class="card sopcard open inlcard">${inlEdit(n)}${sopTplsHTML(n, null)}</div>`; return `<div class="card sopcard${open ? ' open' : ''}"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3>${tagPills(n) ? `<div class="tagpills">${tagPills(n)}</div>` : ''}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n, open ? 0 : 4)}${long ? `<button class="linkbtn" data-sopopen="${n.id}">${open ? '收起' : '展開全部'}</button>` : ''}${sopTplsHTML(n, null)}<div class="mini">${/https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`; }).join('') || `<div class="empty">${notes().some((n) => n.kind === 'sop') ? '這個篩選沒有符合的 SOP。' : '還沒有流程。按右上角「＋ 新增 SOP」。'}</div>`}</div>
   `;
 }
+const inlEdit = (n) => `<input class="inlt" data-inl="${n.id}" data-inlk="title" value="${esc(n.title)}" placeholder="標題"><textarea class="inlb grow" data-inl="${n.id}" data-inlk="body" placeholder="內容">${esc(n.body)}</textarea>${nimgsHTML(n)}<div class="mini"><button class="pri" data-inldone="1">✓ 完成</button><button data-editfull="${n.id}">分類、圖片…</button></div>`; // 範本、SOP 在原本的格子裡直接改
 function notesHTML(kind) {
   if (kind === 'sop') return sopHTML();
   const tg = GROUPS.find((x) => x.name === S.tg);
@@ -2278,7 +2279,7 @@ function notesHTML(kind) {
   ${lineFilter('nline')}<div class="chips">${['全部', ...GROUPS.map((x) => x.name), '通用'].map((x) => `<button class="chip${S.tg === x ? ' on' : ''}" data-tgg="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip chipedit" data-act="editcats">⚙ 編輯分類</button></div>
   ${tg ? `<div class="chips subchips">${['全部', ...tg.cats].map((x) => `<button class="chip${S.tplCat === x ? ' on' : ''}" data-tc="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
   <div class="chips"><span class="sub" style="align-self:center">傳送方式</span>${TPLGROUPS.map((g) => `<button class="chip${S.tplGroup === g ? ' on' : ''}" data-tg="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-  <div class="cards">${shown.map((n) => `<div class="card"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3><div class="tagpills">${chPills(n)}</div>${sopsOf(n).map((id) => Vault.get('notes', id)).filter(Boolean).map((x) => `<div class="sub">↳ SOP：${esc(x.title)}</div>`).join('')}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n)}<div class="mini">${kind === 'tpl' || /https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`).join('') || `<div class="empty">${kind === 'sop' ? '還沒有流程。用下面的表單把 Notion、LINE 記事本裡的步驟加進來。' : '還沒有範本。'}</div>`}</div>
+  <div class="cards">${shown.map((n) => S.ninl === n.id ? `<div class="card inlcard">${inlEdit(n)}</div>` : `<div class="card"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3><div class="tagpills">${chPills(n)}</div>${sopsOf(n).map((id) => Vault.get('notes', id)).filter(Boolean).map((x) => `<div class="sub">↳ SOP：${esc(x.title)}</div>`).join('')}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n)}<div class="mini">${kind === 'tpl' || /https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`).join('') || `<div class="empty">${kind === 'sop' ? '還沒有流程。用下面的表單把 Notion、LINE 記事本裡的步驟加進來。' : '還沒有範本。'}</div>`}</div>
   `;
 }
 function quickHTML() {
@@ -2598,7 +2599,9 @@ app.addEventListener('click', async (e) => {
   if (d.tc) { S.tplCat = d.tc; App.render(); return; }
   if (d.nimg) { openViewer({ fileId: d.nimg, name: d.ntitle || '附圖' }); return; }
   if (d.delnote) { if (armConfirm(b, '確定刪除？')) { (Vault.get('notes', d.delnote)?.images || []).forEach((f) => Files.remove(f)); Vault.del('notes', d.delnote); App.render(); } return; }
-  if (d.editnote) { editNote(d.editnote); return; }
+  if (d.editnote) { const n = Vault.get('notes', d.editnote); if (n && (n.kind === 'tpl' || n.kind === 'sop') && (S.view === 'tpl' || S.view === 'sop') && !ov.innerHTML) { S.ninl = n.id; App.render(); const ta = app.querySelector('.inlb'); if (ta) { fitNote(ta); ta.focus(); } return; } editNote(d.editnote); return; }
+  if (d.editfull) { const id = d.editfull; clearTimeout(S.inlT); app.querySelectorAll('[data-inl]').forEach((el) => { const n = Vault.get('notes', el.dataset.inl); if (n) { n[el.dataset.inlk] = el.value; Vault.put('notes', n); } }); S.ninl = null; App.render(); editNote(id); return; }
+  if (d.inldone) { clearTimeout(S.inlT); app.querySelectorAll('[data-inl]').forEach((el) => { const n = Vault.get('notes', el.dataset.inl); if (n) { n[el.dataset.inlk] = el.value; Vault.put('notes', n); } }); S.ninl = null; App.render(); toast('已儲存'); return; }
   if (d.addnote) {
     const t = $('nTitle').value.trim(), bd = $('nBody').value.trim(), imgs = [...($('nImgs')?.files || [])];
     if (!t && !bd && !imgs.length) { toast('先填標題、內容或附圖'); return; }
@@ -2778,6 +2781,7 @@ app.addEventListener('input', (e) => {
   if (e.target.id === 'uwQ') { S.uwSys = ''; uwFilter(e.target.value.trim()); return; }
   const ds = e.target.dataset || {}; if (ds.f || ds.cf || ds.kf || ds.tltitle || ds.tlnote || ds.pprod) savePill('editing');
   if (e.target.classList?.contains('grow')) fitNote(e.target);
+  if (ds.inl) { const n = Vault.get('notes', ds.inl); if (n) { n[ds.inlk] = e.target.value; clearTimeout(S.inlT); S.inlT = setTimeout(() => Vault.put('notes', n), 300); } return; }
   if (e.target.classList?.contains('tlnote')) { fitNote(e.target); return; }
   if (e.target.id === 'q') { S.q = e.target.value; if (!e.isComposing) App.render(); }
   if (e.target.id === 'kHhQ') { S.hhq = e.target.value; if (!e.isComposing) App.render(); } // 注音選字中不要重畫，否則會打斷輸入法
