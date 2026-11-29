@@ -1151,7 +1151,7 @@ function kCallPrepHTML(k, logs) { // 電訪分頁：流程模板套進這個人�
     const m = dom(midHTML), kids = [...(m.querySelector('.cfrich') || m).children], at = (ch) => kids.find((x) => x.textContent.trim().startsWith(ch));
     const put = (ch, html) => { if (!html) return false; const el = at(ch); if (!el) return false; el.insertAdjacentHTML('beforebegin', html); return true; };
     const okC = put('③', confBox), okA = put('④', ageBox);
-    { const e5 = at('⑤'); if (e5) { e5.classList.add('kstep5'); e5.insertAdjacentHTML('beforeend', k.line ? ` <span class="k5line">LINE ${klmBtn(k)}</span>` : ` <button class="k5add" data-klm="${k.id}">＋ 已加 LINE</button>`); } }
+    { const e5 = at('⑤'); if (e5) { e5.classList.add('kstep5'); e5.insertAdjacentHTML('beforeend', k.line ? ` <button class="k5add on" data-k5off="${k.id}" title="點錯了？再點一下取消">✓ 已加 LINE</button>` : ` <button class="k5add" data-klm="${k.id}">＋ 已加 LINE</button>`); } }
     let okT = false; if (tagBox) { const e5 = at('⑤'); if (e5) { let n = e5; while (n.nextElementSibling && /^(接到|同戶)/.test(n.nextElementSibling.textContent.trim())) n = n.nextElementSibling; n.insertAdjacentHTML('afterend', tagBox); okT = true; } }
     midHTML = m.innerHTML + (okC ? '' : confBox) + (okA ? '' : ageBox) + (okT ? '' : tagBox) + tailBox;
   }
@@ -2501,6 +2501,7 @@ app.addEventListener('click', async (e) => {
   const tileImg = e.target.closest('.doc[data-di] canvas, .doc[data-di] .pdftile'); // 點圖片＝看
   if (tileImg) { tileImg.closest('.doc').querySelector('[data-view],[data-cview]')?.click(); return; }
   const kl = e.target.closest('[data-klink]'); if (kl) { const a = Vault.get('calls', kl.dataset.kprev), b = Vault.get('calls', kl.dataset.klink); if (a && b) { if (a.hh && a.hh === b.hh) { b.hh = ''; b.hhOk = false; Vault.put('calls', b); if (!calls().some((x) => x.id !== a.id && x.hh === a.hh)) { a.hh = ''; a.hhOk = false; Vault.put('calls', a); } toast('拆開了'); } else toast('同一戶：' + linkHH(a, b)); App.render(); } return; }
+  const k5 = e.target.closest('[data-k5off]'); if (k5) { const k = Vault.get('calls', k5.dataset.k5off); if (k) { k.line = false; k.lineMsg = ''; Vault.put('calls', k); App.render(); toast('已取消「已加 LINE」'); } return; }
   const klm = e.target.closest('[data-klm]'); if (klm) { const k = Vault.get('calls', klm.dataset.klm); if (k) { if (!k.line) k.line = true; else k.lineMsg = LMSG[(LMSG.indexOf(lmsg(k)) + 1) % LMSG.length]; Vault.put('calls', k); App.render(); } return; }
   const kr = e.target.closest('tr[data-ksel]'); if (kr) { S.ktable = false; S.kfromTable = true; S.ksel = kr.dataset.ksel; S.kres = ''; S.showDetail = true; App.render(); window.scrollTo(0, 0); return; }
   const uwp = e.target.closest('[data-uwsys]'); if (uwp) { const inp = document.getElementById('uwQ'); if (inp) inp.value = ''; uwFilter(uwp.dataset.uwsys); return; }
