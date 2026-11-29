@@ -713,14 +713,16 @@ const CLUEQ_DEFAULT = { foot: '電話裡只問、只聽、只記，**不提商�
   { id: 'q_a45', kind: 'age', age: '45-59', title: '45-59', ask: '「爸媽身體都還好嗎？」', opts: [['爸媽年紀大', '長照（失能）'], ['爸媽住院過', '實支實付、長照'], ['快退休', '年金（退休後每年領）']] },
   { id: 'q_a60', kind: 'age', age: '60以上', title: '60以上', ask: '「最近還常出門走走嗎？」', opts: [['常出門', '意外升級'], ['有孫子', '存錢給孫'], ['身體有狀況', '長照（失能）']] },
   { id: 'q_hear', kind: 'hear', title: '保障', ask: '聽到才點：身體、家人的擔心', opts: [['家人住院、自費貴', '實支實付'], ['朋友得癌', '癌症、重大傷病'], ['家裡經濟支柱', '壽險、癌症、重大傷病']] },
-  { id: 'q_hear2', kind: 'hear', title: '理財', ask: '聽到才點：錢的規劃', opts: [['定存到期、領年終', '存錢'], ['想存錢又怕生病', '存錢＋保一種病'], ['在玩股票', '證券'], ['自己開店', '頭家壓箱保']] }] };
+  { id: 'q_hear2', kind: 'hear', title: '理財', ask: '聽到才點：錢的規劃', opts: [['定存到期、領年終', '存錢'], ['想存錢又怕生病', '存錢＋保一種病'], ['在玩股票', '證券'], ['自己開店', '頭家壓箱保']] },
+  { id: 'q_unv', kind: 'tag', tag: '未訪件', title: '⑥ 未訪件確認', ask: '前面都婉拒的話：「沒關係！年底前公司要完成**保戶聯繫確認**，不然會**再換人打給您**。可以請您在國泰人壽 App 幫我按個確認嗎？**我傳步驟圖給您**。」', opts: [['願意用 App 確認', '傳 App 步驟圖'], ['加 LINE 再說', '加 LINE、傳步驟圖'], ['願意見面', '排訪'], ['都不要', '記下來，不再追']] }] };
 const clueQ = () => { const q = Vault.get('settings', 'clueq'); if (!q) return CLUEQ_DEFAULT;
   if (!q.hear2) { const h = q.qs.find((x) => x.id === 'q_hear'); if (h && !q.qs.some((x) => x.id === 'q_hear2')) { const money = /定存|年終|存錢|股票|開店|錢/; const m = h.opts.filter(([l, x]) => money.test(l + (x || ''))); // 聽到才點分成保障、理財
       h.opts = h.opts.filter((o) => !m.includes(o)); h.title = '保障'; h.ask = '聽到才點：身體、家人的擔心'; q.qs.splice(q.qs.indexOf(h) + 1, 0, { id: 'q_hear2', kind: 'hear', title: '理財', ask: '聽到才點：錢的規劃', opts: m }); }
     q.hear2 = true; Vault.put('settings', q); }
+  if (!q.tag1) { if (!q.qs.some((x) => x.id === 'q_unv')) q.qs.push({ id: 'q_unv', kind: 'tag', tag: '未訪件', title: '⑥ 未訪件確認', ask: '前面都婉拒的話：「沒關係！年底前公司要完成**保戶聯繫確認**，不然會**再換人打給您**。可以請您在國泰人壽 App 幫我按個確認嗎？**我傳步驟圖給您**。」', opts: [['願意用 App 確認', '傳 App 步驟圖'], ['加 LINE 再說', '加 LINE、傳步驟圖'], ['願意見面', '排訪'], ['都不要', '記下來，不再追']] }); q.tag1 = true; Vault.put('settings', q); } // 只給「未訪件」的人：⑥ 未訪件確認
   if (!q.pol1) { if (!q.qs.some((x) => x.id === 'q_other')) { const i = q.qs.findIndex((x) => x.kind === 'age'); q.qs.splice(i < 0 ? q.qs.length : i, 0, { id: 'q_other', kind: 'pol', title: '其他公司', ask: '「除了國泰，其他公司還有保險嗎？我可以**一起幫您整理成一張表**。」', opts: [['沒有', ''], ['有，不清楚內容', '保單整理（可請他用「保險存摺」查全部保單）'], ['有，想一起整理', '保單整理：見面時帶保單或拍照'], ['不想談', '']] }); } q.pol1 = true; Vault.put('settings', q); } // 保單現況：加一題「其他公司的保險」
   return q; };
-const KQKIND = { base: '每個人都問', pol: '保單現況（③ 後面，每個人都問）', age: '照年齡（只出現他那組）', hear: '聽到才點（保障、理財）' };
+const KQKIND = { base: '每個人都問', pol: '保單現況（③ 後面，每個人都問）', tag: '只給某個標籤的人（⑤ 後面）', age: '照年齡（只出現他那組）', hear: '聽到才點（保障、理財）' };
 function kqRowHTML(k, q) { // 客戶頁：一題一列，點選＋自己打字
   const a = (k.clues || {})[q.id] || {}, sel = (a.sel || []).map((x) => x[0]), hints = (a.sel || []).map((x) => x[1]).filter(Boolean);
   return `<div class="kq"><div class="kqh"><b>${esc(q.title)}</b> <span class="kqask">${cfEm(q.ask || '')}</span></div><div class="kqo">${q.opts.map(([l]) => `<button class="tag sm${sel.includes(l) ? ' on' : ''}" data-kq="${q.id}" data-ko="${esc(l)}">${esc(l)}</button>`).join('')}<input class="kqn" data-kqn="${q.id}" value="${esc(a.note || '')}" placeholder="其他／補充"></div>${hints.length ? `<div class="kqhint">見面可聊：${hints.map(esc).join('；')}</div>` : ''}</div>`;
@@ -740,7 +742,7 @@ function kqTemplateHTML() { // 流程頁：問卷一覽，一題一張小卡
   const foot = Q.foot ? `<div class="kclue3">${String(Q.foot).split('\n').map((x) => `<div>${cfEm(x)}</div>`).join('')}</div>` : '';
   if (V === '總表') return seg + `<table class="cftab kqtab"><tr><th>類型</th><th>題目</th><th>怎麼問</th><th>他如果說 → 見面可聊</th></tr>${Q.qs.map((q) => `<tr class="kqr-${q.kind}"><td>${esc({ base: '每個人', age: '照年齡', hear: '聽到才點' }[q.kind] || '')}</td><td><b>${esc(q.title)}</b></td><td>${cfEm(q.ask || '')}</td><td>${q.opts.map(([l, h]) => `<span class="kqcl">${esc(l)}</span>${h ? `<span class="kqch">${esc(h)}</span>` : ''}`).join('　')}</td></tr>`).join('')}</table>` + foot;
   if (V === '金字塔') { // 表頭兩層：基本資料（地址、職業…）｜照年齡（各組一欄）｜聽到才點
-    const G = [['基本資料', Q.qs.filter((q) => q.kind === 'base').map((q) => [q.title, q])], ['保單現況', Q.qs.filter((q) => q.kind === 'pol').map((q) => [q.title, q])], ['照年齡', Q.qs.filter((q) => q.kind === 'age').map((q) => [q.age || q.title, q])], ['聽到才點', Q.qs.filter((q) => q.kind === 'hear').map((q) => [q.title, q])]].filter(([, c]) => c.length);
+    const G = [['基本資料', Q.qs.filter((q) => q.kind === 'base').map((q) => [q.title, q])], ['保單現況', Q.qs.filter((q) => q.kind === 'pol').map((q) => [q.title, q])], ['只給標籤', Q.qs.filter((q) => q.kind === 'tag').map((q) => [q.title + '（' + (q.tag || '') + '）', q])], ['照年齡', Q.qs.filter((q) => q.kind === 'age').map((q) => [q.age || q.title, q])], ['聽到才點', Q.qs.filter((q) => q.kind === 'hear').map((q) => [q.title, q])]].filter(([, c]) => c.length);
     const cols = G.flatMap(([g, c]) => c.map(([t, q], i) => ({ g, t, q, first: i === 0 })));
     const cell = (re, q) => q.opts.filter(([, h]) => re.test(h || '')).map(([l]) => `<span class="kqcl">${esc(l)}</span>`).join('');
     const sub = G.every(([g, c]) => c.length === 1 && !c[0][0]);
@@ -752,17 +754,17 @@ function kqTemplateHTML() { // 流程頁：問卷一覽，一題一張小卡
   return seg + ['base', 'age', 'hear'].filter((x) => grp(x).length).map((kind) => `<div class="kqg kqg-${kind}"><div class="kqgt">${KQKIND[kind]}</div><div class="kqcs">${grp(kind).map(card).join('')}</div></div>`).join('') + (Q.foot ? `<div class="kclue3">${String(Q.foot).split('\n').map((x) => `<div>${cfEm(x)}</div>`).join('')}</div>` : '');
 }
 const KQAG = ['20-29', '30-44', '45-59', '60以上'];
-const kqEdRow = (q) => `<div class="kqed" data-qid="${esc(q.id)}"><div class="cfebh"><select class="qk">${Object.entries(KQKIND).map(([v, l]) => `<option value="${v}"${q.kind === v ? ' selected' : ''}>${l}</option>`).join('')}</select><select class="qa"${q.kind === 'age' ? '' : ' style="display:none"'}>${KQAG.map((a) => `<option${q.age === a ? ' selected' : ''}>${a}</option>`).join('')}</select><input class="qt" value="${esc(q.title)}" placeholder="題目"><span style="flex:1"></span><button type="button" class="btn sm" data-qmv="-1">↑</button><button type="button" class="btn sm" data-qmv="1">↓</button><button type="button" class="btn sm danger" data-qrm>✕</button></div>
+const kqEdRow = (q) => `<div class="kqed" data-qid="${esc(q.id)}"><div class="cfebh"><select class="qk">${Object.entries(KQKIND).map(([v, l]) => `<option value="${v}"${q.kind === v ? ' selected' : ''}>${l}</option>`).join('')}</select><select class="qa"${q.kind === 'age' ? '' : ' style="display:none"'}>${KQAG.map((a) => `<option${q.age === a ? ' selected' : ''}>${a}</option>`).join('')}</select><select class="qg"${q.kind === 'tag' ? '' : ' style="display:none"'}>${[...new Set([q.tag, ...callTags().filter((t) => !isAgeTag(t))].filter(Boolean))].map((t) => `<option${q.tag === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><input class="qt" value="${esc(q.title)}" placeholder="題目"><span style="flex:1"></span><button type="button" class="btn sm" data-qmv="-1">↑</button><button type="button" class="btn sm" data-qmv="1">↓</button><button type="button" class="btn sm danger" data-qrm>✕</button></div>
   <input class="qq" value="${esc(q.ask)}" placeholder="怎麼問，例如：「還住這邊嗎？」"><textarea class="qo" rows="${Math.max(2, q.opts.length)}" placeholder="一行一個選項：選項 → 見面可聊">${esc(q.opts.map(([l, h]) => (h ? `${l} → ${h}` : l)).join('\n'))}</textarea></div>`;
 function kqEdWire(root) { // 排版裡的問卷：上下移、刪除、改類型
   root.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const row = b.closest('.kqed');
     if (b.dataset.qmv && row) { const sib = b.dataset.qmv === '-1' ? row.previousElementSibling : row.nextElementSibling; if (sib?.classList.contains('kqed')) b.dataset.qmv === '-1' ? sib.before(row) : sib.after(row); }
     else if ('qrm' in b.dataset && row) { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '確定刪？'; return; } row.remove(); }
     else if ('qadd' in b.dataset) { b.insertAdjacentHTML('beforebegin', kqEdRow({ id: 'q_' + uid(), kind: 'base', title: '', ask: '', opts: [] })); b.previousElementSibling.querySelector('.qt').focus(); } };
-  root.onchange = (e) => { if (e.target.classList.contains('qk')) e.target.closest('.kqed').querySelector('.qa').style.display = e.target.value === 'age' ? '' : 'none'; };
+  root.onchange = (e) => { if (e.target.classList.contains('qk')) { const r = e.target.closest('.kqed'); r.querySelector('.qa').style.display = e.target.value === 'age' ? '' : 'none'; const g = r.querySelector('.qg'); if (g) g.style.display = e.target.value === 'tag' ? '' : 'none'; } };
 }
-function kqEdRead(root) { return { foot: root.querySelector('.qfoot')?.value || '', qs: [...root.querySelectorAll('.kqed')].map((el) => { const kind = el.querySelector('.qk').value, age = kind === 'age' ? el.querySelector('.qa').value : '';
-  return { id: el.dataset.qid, kind, age, title: el.querySelector('.qt').value.trim() || age, ask: el.querySelector('.qq').value.trim(), opts: el.querySelector('.qo').value.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const [l, ...h] = x.split(/\s*→\s*/); return [l.trim(), h.join(' → ').trim()]; }) }; }).filter((q) => q.title) }; }
+function kqEdRead(root) { return { foot: root.querySelector('.qfoot')?.value || '', qs: [...root.querySelectorAll('.kqed')].map((el) => { const kind = el.querySelector('.qk').value, age = kind === 'age' ? el.querySelector('.qa').value : '', tag = kind === 'tag' ? el.querySelector('.qg')?.value || '' : '';
+  return { id: el.dataset.qid, kind, age, ...(tag ? { tag } : {}), title: el.querySelector('.qt').value.trim() || age, ask: el.querySelector('.qq').value.trim(), opts: el.querySelector('.qo').value.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const [l, ...h] = x.split(/\s*→\s*/); return [l.trim(), h.join(' → ').trim()]; }) }; }).filter((q) => q.title) }; }
 function editClueQ() { // 問卷題目編輯：改這裡不會動到已經填好的客戶答案
   const Q = JSON.parse(JSON.stringify(clueQ())), AG = ['20-29', '30-44', '45-59', '60以上'];
   const row = (q, i) => `<div class="cfeb" data-i="${i}"><div class="cfebh"><select class="qk">${Object.entries(KQKIND).map(([v, l]) => `<option value="${v}"${q.kind === v ? ' selected' : ''}>${l}</option>`).join('')}</select><select class="qa"${q.kind === 'age' ? '' : ' style="display:none"'}>${AG.map((a) => `<option${q.age === a ? ' selected' : ''}>${a}</option>`).join('')}</select><input class="cfet qt" value="${esc(q.title)}" placeholder="題目，例如：地址"><span style="flex:1"></span><button class="btn sm" data-mv="-1"${i ? '' : ' disabled'}>↑</button><button class="btn sm" data-mv="1"${i < Q.qs.length - 1 ? '' : ' disabled'}>↓</button><button class="btn sm danger" data-rm>✕</button></div>
@@ -881,7 +883,7 @@ function editCallFlow() { // 原地排版：畫面跟平常一樣，直接改字
   $('cfAdd').onclick = () => { const d = document.createElement('div'); d.innerHTML = blk({ id: uid(), title: '新的一塊', text: '', w: 1 }); const el = d.firstElementChild; $('cfAdd').before(el); wire(el); el.querySelector('.cfet').select(); };
   $('cfC').onclick = openCallFlow;
   $('cfRe').onclick = (e) => { const x = e.currentTarget; if (!x.dataset.ok) { x.dataset.ok = 1; x.textContent = '再按一次還原'; return; } Vault.del('settings', 'cflow'); openCallFlow(); toast('已還原成預設'); };
-  $('cfS').onclick = () => { const qe = G.querySelector('.cfqed'); if (qe) Vault.put('settings', { id: 'clueq', ...kqEdRead(qe), hear2: true, pol1: true }); const out = [...G.querySelectorAll('.cfeb2')].map((el) => el.dataset.q ? { id: el.dataset.id, title: el.querySelector('.cfet').value.trim() || '問線索', q: true, text: 'q', w: +(el.className.match(/\bw(\d)\b/) || [0, 2])[1], fold: el.classList.contains('folded') } : ({ id: el.dataset.id, title: el.querySelector('.cfet').value.trim(), html: cfClean(el.querySelector('.cfex').innerHTML), text: el.querySelector('.cfex').innerText, w: +(el.className.match(/\bw(\d)\b/) || [0, 1])[1], fold: el.classList.contains('folded') })).filter((b) => b.title || b.text.trim());
+  $('cfS').onclick = () => { const qe = G.querySelector('.cfqed'); if (qe) Vault.put('settings', { id: 'clueq', ...kqEdRead(qe), hear2: true, pol1: true, tag1: true }); const out = [...G.querySelectorAll('.cfeb2')].map((el) => el.dataset.q ? { id: el.dataset.id, title: el.querySelector('.cfet').value.trim() || '問線索', q: true, text: 'q', w: +(el.className.match(/\bw(\d)\b/) || [0, 2])[1], fold: el.classList.contains('folded') } : ({ id: el.dataset.id, title: el.querySelector('.cfet').value.trim(), html: cfClean(el.querySelector('.cfex').innerHTML), text: el.querySelector('.cfex').innerText, w: +(el.className.match(/\bw(\d)\b/) || [0, 1])[1], fold: el.classList.contains('folded') })).filter((b) => b.title || b.text.trim());
     Vault.put('settings', { id: 'cflow', blocks: out, mig1: true, mig2: true, mig3: true }); openCallFlow(); toast('排版已儲存'); };
 }
 function printCallFlow() { // 一頁 A4：只印流程，不印 app 畫面
@@ -1129,14 +1131,16 @@ function kCallPrepHTML(k, logs) { // 電訪分頁：流程模板套進這個人�
   const dom = (h) => new DOMParser().parseFromString(`<div>${h}</div>`, 'text/html').body.firstChild;
   let midHTML = mid ? cfRichBody(mid) : '';
   { // 問卷拆進電話中：每個人都問的放在③前面，他那個年齡組＋聽到才點放在④前面，提醒放最後
-    const baseQ = Q.qs.filter((q) => q.kind === 'base'), ageQ = Q.qs.filter((q) => q.kind === 'age' && (!age || ageNorm(q.age) === age)), hearQ = Q.qs.filter((q) => q.kind === 'hear'), polQ = Q.qs.filter((q) => q.kind === 'pol');
+    const baseQ = Q.qs.filter((q) => q.kind === 'base'), ageQ = Q.qs.filter((q) => q.kind === 'age' && (!age || ageNorm(q.age) === age)), hearQ = Q.qs.filter((q) => q.kind === 'hear'), polQ = Q.qs.filter((q) => q.kind === 'pol'), tagQ = Q.qs.filter((q) => q.kind === 'tag' && (k.tags || []).includes(q.tag));
     const confBox = baseQ.length ? `<div class="kqbox"><div class="kqbt">確認資料時順口問一句 <span class="sub">挑一兩題就好</span></div>${baseQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '';
     const ageBox = polQ.length || ageQ.length || hearQ.length ? `<div class="kqbox kqage">${polQ.map((q) => kqRowHTML(k, { ...q, title: '📋 ' + q.title })).join('')}${ageQ.map((q) => kqRowHTML(k, { ...q, title: '🎯 ' + q.title })).join('')}${hearQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '';
+    const tagBox = tagQ.length ? `<div class="kqbox kqtag">${tagQ.map((q) => kqRowHTML(k, q)).join('')}</div>` : '';
     const tailBox = Q.foot ? `<div class="kclue3">${String(Q.foot).split('\n').map((x) => `<div>${cfEm(x)}</div>`).join('')}</div>` : '';
     const m = dom(midHTML), kids = [...(m.querySelector('.cfrich') || m).children], at = (ch) => kids.find((x) => x.textContent.trim().startsWith(ch));
     const put = (ch, html) => { if (!html) return false; const el = at(ch); if (!el) return false; el.insertAdjacentHTML('beforebegin', html); return true; };
     const okC = put('③', confBox), okA = put('④', ageBox);
-    midHTML = m.innerHTML + (okC ? '' : confBox) + (okA ? '' : ageBox) + tailBox;
+    let okT = false; if (tagBox) { const e5 = at('⑤'); if (e5) { let n = e5; while (n.nextElementSibling && /^(接到|同戶)/.test(n.nextElementSibling.textContent.trim())) n = n.nextElementSibling; n.insertAdjacentHTML('afterend', tagBox); okT = true; } }
+    midHTML = m.innerHTML + (okC ? '' : confBox) + (okA ? '' : ageBox) + (okT ? '' : tagBox) + tailBox;
   }
   return `<div class="kprep">
    <div class="sec kpbox kpre"><div class="kpgrid">

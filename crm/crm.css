@@ -984,3 +984,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .chips.kmain .chip{font-weight:600}
 .chips.kmain .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .chips.kmain .chip.on .cnt{color:#fff}
+
+.kqbox.kqtag{background:var(--info-soft);border-color:var(--info)}
