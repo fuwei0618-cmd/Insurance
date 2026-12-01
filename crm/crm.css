@@ -178,7 +178,7 @@ body.dropping::after{content:"放開就加入這個案件";position:fixed;inset:
 .linkbtn{border:0;background:none;color:var(--accent-ink);font-size:12px;padding:0;font-weight:500}
 input.secret:not(.shown){-webkit-text-security:disc;text-security:disc}
 .docs.veiled canvas{filter:blur(10px) saturate(.4)}
-@media (max-width:900px){.tabs{grid-template-columns:repeat(7,1fr)}.tab{font-size:10.5px}}
+@media (max-width:900px){.tabs{grid-template-columns:repeat(8,1fr)}.tab{font-size:10.5px}}
 /* PDF 與資料夾 */
 .pdftile{aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--danger-soft);color:var(--danger);font-weight:700;font-size:22px;padding:8px;text-align:center}
 .pdftile small{font-size:11px;font-weight:400;color:var(--muted);word-break:break-all;line-height:1.4}
@@ -1006,3 +1006,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .wide>.ktablewrap,.wide .ktablewrap{flex:0 0 auto;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow:auto;min-height:320px}
 
 .npdfs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.npdf{display:inline-flex;align-items:center;gap:2px}.npdfo{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}.npdfx{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:4px}.sendpdf{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;background:var(--surface);opacity:.55}.sendpdf.on{border-color:var(--accent);opacity:1}.sendpdf .sdcheck{position:static}.sendpdf.on .sdcheck{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabmore{display:none}
+@media (max-width:900px){.tabmore{display:flex;gap:8px;justify-content:flex-start;padding-right:110px!important;flex-wrap:wrap;grid-column:1/-1;padding:8px 10px;background:var(--surface);border-top:1px solid var(--line)}.tabmore button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--ink,inherit)}.tabmore button.on{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}.tabmore svg{width:18px;height:18px}}

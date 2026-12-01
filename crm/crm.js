@@ -240,6 +240,7 @@ function getImg(fileId) { if (!imgCache.has(fileId)) imgCache.set(fileId, Files.
 
 /* ================= 選項 ================= */
 const ICON = {
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-4-5-1.5S9.5 8 12 8zm0 0c1.5-3 5-4 5-1.5S14.5 8 12 8z"/></svg>',
   scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>',
@@ -508,8 +509,9 @@ function railHTML() {
   <button class="nav" data-act="lock">鎖定</button></nav>`;
 }
 function tabsHTML() {
-  const t = [NAV[0], NAV[1], NAV[2], ['scan', '掃描', 'scan'], NAV[3], NAV[6], NAV[5]];
-  return `<nav class="tabs" aria-label="分頁">${t.map(([k, l, i]) => k === 'scan' ? `<button class="tab scan" data-act="scan"><span class="c">${ICON.scan}</span>${l}</button>` : `<button class="tab${S.view === k ? ' on' : ''}" data-nav="${k}">${ICON[i]}${l}</button>`).join('')}</nav>`;
+  const t = [NAV[0], NAV[1], NAV[2], ['scan', '掃描', 'scan'], NAV[3], NAV[6], NAV[7], ['more', '更多', 'more']];
+  const extra = NAV.filter((x) => !t.some((y) => y[0] === x[0])), inExtra = extra.some((x) => x[0] === S.view); // 手機底下放不下的分頁收在「更多」
+  return `${S.tabMore ? `<div class="tabmore">${extra.map(([k, l, i]) => `<button class="${S.view === k ? 'on' : ''}" data-nav="${k}">${ICON[i]}${l}</button>`).join('')}</div>` : ''}<nav class="tabs" aria-label="分頁">${t.map(([k, l, i]) => k === 'more' ? `<button class="tab${inExtra || S.tabMore ? ' on' : ''}" data-tabmore="1">${ICON.more}${inExtra && !S.tabMore ? esc(extra.find((x) => x[0] === S.view)[1]) : l}</button>` : k === 'scan' ? `<button class="tab scan" data-act="scan"><span class="c">${ICON.scan}</span>${l}</button>` : `<button class="tab${S.view === k ? ' on' : ''}" data-nav="${k}">${ICON[i]}${l}</button>`).join('')}</nav>`;
 }
 function caseSummary(c) { const a = [c.cat]; if ((c.people || []).length > 1) a.push(c.people.length + ' 人'); if (c.items?.length) a.push(c.items.slice(0, 2).join('、')); if (c.causeType) a.push(c.causeType + (c.causeDetail ? '›' + c.causeDetail : '')); return a.join(' · '); }
 function filteredCases() {
@@ -2517,7 +2519,8 @@ app.addEventListener('click', async (e) => {
   const kr = e.target.closest('tr[data-ksel]'); if (kr) { S.ktable = false; S.kfromTable = true; S.ksel = kr.dataset.ksel; S.kres = ''; S.showDetail = true; App.render(); window.scrollTo(0, 0); return; }
   const uwp = e.target.closest('[data-uwsys]'); if (uwp) { const inp = document.getElementById('uwQ'); if (inp) inp.value = ''; uwFilter(uwp.dataset.uwsys); return; }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; const c = cur();
-  if (d.nav) { if (d.nav === 'calls' && !S.kcalling) { S.ktable = true; S.kfromTable = false; } S.view = d.nav; S.showDetail = false; S.q = ''; App.render(); return; }
+  if (d.tabmore) { S.tabMore = !S.tabMore; App.render(); return; }
+  if (d.nav) { S.tabMore = false; if (d.nav === 'calls' && !S.kcalling) { S.ktable = true; S.kfromTable = false; } S.view = d.nav; S.showDetail = false; S.q = ''; App.render(); return; }
   if (d.cat) { S.cat = d.cat; App.render(); return; }
   if (d.cg) { S.cg = d.cg; S.cat = '全部'; const g = GROUPS.find((x) => x.name === d.cg); if (g) { const has = g.cats.filter((k) => cases().some((c) => c.cat === k)); if (has.length === 1) S.cat = has[0]; } App.render(); return; }
   if (d.sel) { S.folder = '全部'; S.sel = d.sel; S.showDetail = true; App.render(); return; }
@@ -3116,8 +3119,9 @@ async function pasteFromClipboard() { // iPad：在 LINE 長按圖片 › 拷貝
 function takeImages(files) {
   const imgs = [...files].filter((f) => /^image\//.test(f.type));
   const pdfs = [...files].filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''));
+  if (NE && !SC) { toast('加入中…'); addNoteImages(NE, [...imgs, ...pdfs]).then(() => NE?.refresh?.()); return; }
   if (pdfs.length) {
-    if (NE || SC || S.view === 'sop' || S.view === 'tpl') toast('PDF 只能放進案件或客戶');
+    if (SC || (!NE && (S.view === 'sop' || S.view === 'tpl'))) toast('PDF 請在編輯畫面按「＋ 選圖片／PDF」加入');
     else if (S.view === 'clients') { const cl = curClient(); if (cl) addPdfs(cl, 'clients', pdfs); else toast('先選一位客戶'); }
     else { let t = S.view === 'cases' ? cur() : null; if (!t) { t = newCase('理賠'); S.view = 'cases'; } addPdfs(t, 'cases', pdfs, curFolder(t)); }
   }
