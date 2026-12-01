@@ -1004,3 +1004,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .cwimg{border:0;padding:0;background:none;cursor:zoom-in;margin:0 0 10px}.cwimg img{width:100%;border-radius:10px;border:1px solid var(--line)}
 
 .wide>.ktablewrap,.wide .ktablewrap{flex:0 0 auto;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow:auto;min-height:320px}
+
+.npdfs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.npdf{display:inline-flex;align-items:center;gap:2px}.npdfo{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}.npdfx{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:4px}.sendpdf{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;background:var(--surface);opacity:.55}.sendpdf.on{border-color:var(--accent);opacity:1}.sendpdf .sdcheck{position:static}.sendpdf.on .sdcheck{background:var(--accent);border-color:var(--accent);color:#fff}

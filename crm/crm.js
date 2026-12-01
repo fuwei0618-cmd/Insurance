@@ -2489,7 +2489,9 @@ function openContactWays() { // ⑦ 旁邊的按鈕：客戶不見面時能做�
   if ($('cwS')) $('cwS').onclick = () => { close(); openSend(Vault.get('notes', n.id), null); };
   ov.querySelectorAll('.cwimg').forEach((b) => (b.onclick = () => openViewer({ fileId: b.dataset.v, name: n.title })));
 }
-function nimgsHTML(n, max) { const all = n.images || [], cut = max && all.length > max ? max - 1 : all.length; return all.length ? `<div class="nimgs">${all.slice(0, cut).map((f) => `<button class="nimg" data-nimg="${f}" data-ntitle="${esc(n.title)}" aria-label="放大看圖"><img data-fid="${f}" alt=""></button>`).join('')}${cut < all.length ? `<button class="nimg more" data-sopopen="${n.id}">＋${all.length - cut}</button>` : ''}</div>` : ''; }
+const npdfsHTML = (n) => (n.pdfs || []).length ? `<div class="npdfs">${n.pdfs.map((p) => `<button type="button" class="npdfo" data-npdf="${p.id}" data-ntitle="${esc(p.name)}">📄 ${esc(p.name)}</button>`).join('')}</div>` : '';
+function nimgsHTML(n, max) { return nimgsOnly(n, max) + npdfsHTML(n); }
+function nimgsOnly(n, max) { const all = n.images || [], cut = max && all.length > max ? max - 1 : all.length; return all.length ? `<div class="nimgs">${all.slice(0, cut).map((f) => `<button class="nimg" data-nimg="${f}" data-ntitle="${esc(n.title)}" aria-label="放大看圖"><img data-fid="${f}" alt=""></button>`).join('')}${cut < all.length ? `<button class="nimg more" data-sopopen="${n.id}">＋${all.length - cut}</button>` : ''}</div>` : ''; }
 function drawThumbs() {
   const ccl = curClient(); document.querySelectorAll('[data-cthumb]').forEach((cv) => { const d = ccl?.docs[+cv.dataset.cthumb]; if (d) drawThumbTo(cv, d, false); });
   document.querySelectorAll('img[data-fid]').forEach(async (im) => { const u = await noteImgURL(im.dataset.fid).catch(() => null); if (u && im.isConnected) im.src = u; });
@@ -2638,7 +2640,8 @@ app.addEventListener('click', async (e) => {
   if (d.tc) { S.tplCat = d.tc; App.render(); return; }
   if (d.cways) { openContactWays(); return; }
   if (d.nimg) { openViewer({ fileId: d.nimg, name: d.ntitle || '附圖' }); return; }
-  if (d.delnote) { if (armConfirm(b, '確定刪除？')) { (Vault.get('notes', d.delnote)?.images || []).forEach((f) => Files.remove(f)); Vault.del('notes', d.delnote); App.render(); } return; }
+  if (d.npdf) { openViewer({ fileId: d.npdf, name: d.ntitle || '附件', type: 'pdf' }); return; }
+  if (d.delnote) { if (armConfirm(b, '確定刪除？')) { (Vault.get('notes', d.delnote)?.images || []).forEach((f) => Files.remove(f)); (Vault.get('notes', d.delnote)?.pdfs || []).forEach((p) => Files.remove(p.id)); Vault.del('notes', d.delnote); App.render(); } return; }
   if (d.editnote) { const n = Vault.get('notes', d.editnote); if (n && (n.kind === 'tpl' || n.kind === 'sop') && (S.view === 'tpl' || S.view === 'sop') && !ov.innerHTML) { S.ninl = n.id; App.render(); const ta = app.querySelector('.inlb'); if (ta) { fitNote(ta); ta.focus(); } return; } editNote(d.editnote); return; }
   if (d.editfull) { const id = d.editfull; clearTimeout(S.inlT); app.querySelectorAll('[data-inl]').forEach((el) => { const n = Vault.get('notes', el.dataset.inl); if (n) { n[el.dataset.inlk] = el.value; Vault.put('notes', n); } }); S.ninl = null; App.render(); editNote(id); return; }
   if (d.inldone) { clearTimeout(S.inlT); app.querySelectorAll('[data-inl]').forEach((el) => { const n = Vault.get('notes', el.dataset.inl); if (n) { n[el.dataset.inlk] = el.value; Vault.put('notes', n); } }); S.ninl = null; App.render(); toast('已儲存'); return; }
@@ -2870,10 +2873,12 @@ async function shrink(file, max = 2400, q = 0.85) { // 截圖縮到合理大小�
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
   return await new Promise((ok) => c.toBlob((b) => ok(b), 'image/jpeg', q));
 }
-async function addNoteImages(n, files) {
-  const imgs = [...files].filter((f) => /^image\//.test(f.type)); let added = 0;
-  for (const f of imgs) { const blob = await shrink(f); if (!blob) continue; const id = await Files.add(blob, n.title || '附圖'); n.images = [...(n.images || []), id]; added++; }
-  if (added) Vault.put('notes', n);
+const isPdfFile = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+async function addNoteImages(n, files) { // 範本／SOP 附件：圖片幾乎不縮（步驟圖小字要清楚），PDF 原檔保存
+  const imgs = [...files].filter((f) => /^image\//.test(f.type)), pdfs = [...files].filter(isPdfFile); let added = 0;
+  for (const f of imgs) { const blob = await shrink(f, 5000, 0.92); if (!blob) continue; const id = await Files.add(blob, n.title || '附圖'); n.images = [...(n.images || []), id]; added++; }
+  for (const f of pdfs) { const name = (f.name || n.title || '附件').replace(/\.pdf$/i, ''); const id = await Files.add(new Blob([await f.arrayBuffer()], { type: 'application/pdf' }), name); n.pdfs = [...(n.pdfs || []), { id, name }]; added++; }
+  if (added) Vault.put('notes', n); imgs.push(...pdfs);
   if (imgs.length > added) toast('有圖片打不開，換一張試試');
   return added;
 }
@@ -2882,7 +2887,7 @@ function editNote(id, isNew) {
   const n = Vault.get('notes', id);
   const alsoHTML = () => `<div class="f" style="font-size:13px;color:var(--muted)">也放在（可不選）<div class="tags" id="eAlso">${(n.alsoCats || []).map((k) => `<button type="button" class="tag sm on" data-also="${esc(k)}">${esc(k)} ✕</button>`).join('')}<select id="eAlsoSel" class="linktpl" style="padding:3px 8px;font-size:13px"><option value="">＋ 也放在其他分類…</option>${catOptions('', '')}</select></div></div>`; const withImgs = n.kind !== 'quick';
   NE = withImgs ? n : null;
-  const imgsBlock = () => `<div class="sub">附圖 · 可以把圖片拖進來，或按 Ctrl+V 貼上截圖</div><div class="nimgs edit">${(n.images || []).map((f, i) => `<div class="nimgwrap"><button class="nimg" data-vimg="${f}" aria-label="放大看圖"><img data-fid="${f}" alt=""></button><button class="nimgmk" data-mkimg="${i}" aria-label="標註重點" title="標註重點">✏️</button>${n.imgMarks?.[f]?.note || hasMark(n.imgMarks?.[f]) ? '<span class="nimgdot" title="有標註"></span>' : ''}<button class="nimgrot" data-rotimg="${i}" aria-label="向右轉 90 度" title="轉方向">↻</button><button class="nimgdel" data-delimg="${i}" aria-label="移除這張圖">✕</button></div>`).join('')}<button class="adddoc nimgadd" id="eCam">${ICON.scan}拍照／掃描</button><button class="adddoc nimgadd" id="eAddImg">＋ 選圖片</button></div><input type="file" id="eImgs" accept="image/*" multiple>`;
+  const imgsBlock = () => `<div class="sub">附圖 · 可以把圖片拖進來，或按 Ctrl+V 貼上截圖</div><div class="nimgs edit">${(n.images || []).map((f, i) => `<div class="nimgwrap"><button class="nimg" data-vimg="${f}" aria-label="放大看圖"><img data-fid="${f}" alt=""></button><button class="nimgmk" data-mkimg="${i}" aria-label="標註重點" title="標註重點">✏️</button>${n.imgMarks?.[f]?.note || hasMark(n.imgMarks?.[f]) ? '<span class="nimgdot" title="有標註"></span>' : ''}<button class="nimgrot" data-rotimg="${i}" aria-label="向右轉 90 度" title="轉方向">↻</button><button class="nimgdel" data-delimg="${i}" aria-label="移除這張圖">✕</button></div>`).join('')}<button class="adddoc nimgadd" id="eCam">${ICON.scan}拍照／掃描</button><button class="adddoc nimgadd" id="eAddImg">＋ 選圖片／PDF</button></div>${(n.pdfs || []).length ? `<div class="npdfs">${n.pdfs.map((p, i) => `<span class="npdf"><button type="button" class="npdfo" data-vpdf="${i}">📄 ${esc(p.name)}</button><button type="button" class="npdfx" data-delpdf="${i}" aria-label="移除這個 PDF">✕</button></span>`).join('')}</div>` : ''}<input type="file" id="eImgs" accept="image/*,application/pdf,.pdf" multiple>`;
   ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${n.kind === 'quick' ? '電話' : '編輯'}</h2><button class="btn" id="eCancel">取消</button><button class="btn pri" id="eSave">儲存</button></div><div class="ovbody" style="flex-direction:column;max-width:720px;margin:0 auto;width:100%">${n.kind === 'sop' || n.kind === 'tpl' ? `<div class="f">業務別${lineSeg(lineN(n), 'eline', NLINES)}</div>` : ''}${n.kind === 'sop' ? `<label class="f">分類<select id="eC">${catOptions(catOf(n), '通用（不屬於特定分類）')}</select></label>${alsoHTML()}${Object.keys(TAGS).map((key) => `<div class="f" data-tagrow="${key}" style="font-size:13px;color:var(--muted)${tagShown(key, lineN(n)) ? '' : ';display:none'}">${TAGS[key].label}<div class="tags" data-etag="${key}">${[...new Set([...tagList(key), ...TAGS[key].of(n)])].map((t) => `<button type="button" class="tag sm${TAGS[key].of(n).includes(t) ? ' on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')}` : ''}${n.kind === 'tpl' ? `<label class="f">分類<select id="eC">${catOptions(n.cat, '通用')}</select></label>${alsoHTML()}<div class="f" style="font-size:13px;color:var(--muted)">用在哪裡（可複選）<div class="tags" data-etag="channels">${[...new Set([...TPLGROUPS, ...chOf(n)])].map((g) => `<button type="button" class="tag sm${chOf(n).includes(g) ? ' on' : ''}" data-t="${esc(g)}">${esc(g)}</button>`).join('')}</div></div><div class="f">掛在哪些 SOP 底下<div class="tags" id="eSops">${sopsOf(n).map((id) => Vault.get('notes', id)).filter(Boolean).map((x) => `<button type="button" class="tag sm on" data-sopid="${x.id}">${esc(x.title)} ✕</button>`).join('')}</div><select id="eS"><option value="">＋ 連結到 SOP…</option>${notes().filter((x) => x.kind === 'sop').sort((a, b) => (catOf(b) === n.cat) - (catOf(a) === n.cat) || (a.title || '').localeCompare(b.title || '')).map((x) => `<option value="${x.id}">${esc(x.title || '未命名')}${catOf(x) ? '（' + esc(catOf(x)) + '）' : ''}</option>`).join('')}</select></div><div class="sub">可以寫 {客戶}、{日期}，從案件複製時會自動帶入。</div>` : ''}<label class="f">${n.kind === 'quick' ? '名稱' : '標題'}<input id="eT" value="${esc(n.title)}"></label>${n.kind === 'quick' ? `<label class="f">電話<input id="eB" inputmode="tel" value="${esc(n.body)}"></label>` : `<label class="f">${n.kind === 'sop' ? '作業步驟' : '內容'}<textarea id="eB" rows="${n.kind === 'sop' ? 8 : 10}">${esc(n.body)}</textarea></label><div id="eImgBox">${imgsBlock()}</div>`}${n.kind === 'sop' ? `<div class="f etplbox"><b style="font-size:14px;color:var(--ink)">給客戶的範本</b><span class="sub">這個作業要傳給客戶的 LINE／簡訊，可以寫 {客戶}、{日期}。會同時出現在「範本」頁和同類案件裡。</span><div id="eTpls">${notes().filter((t) => t.kind === 'tpl' && sopsOf(t).includes(n.id)).map(tplRowHTML).join('')}</div><div class="actions" style="margin:0"><button type="button" class="btn" id="eAddTpl">＋ 寫一則新範本</button><select id="eLinkTpl" class="linktpl"><option value="">🔗 連結已有的範本…</option>${notes().filter((t) => t.kind === 'tpl' && !sopsOf(t).includes(n.id)).sort((a, b) => (b.cat === catOf(n)) - (a.cat === catOf(n)) || (a.title || '').localeCompare(b.title || '')).map((t) => `<option value="${t.id}">${esc(t.title || '未命名')}${t.cat ? '（' + esc(t.cat) + '）' : ''}</option>`).join('')}</select></div></div>` : ''}${n.kind === 'quick' && !isNew ? '<div class="actions"><button class="btn danger" id="eDel">刪除這支電話</button></div>' : ''}</div></div>`;
   const close = () => { NE = null; ov.innerHTML = ''; App.render(); };
   if ($('eS')) {
@@ -2951,11 +2956,13 @@ function editNote(id, isNew) {
       try { const blob = await rotateBlob(old); const nid = await Files.add(blob, n.title || '附圖'); n.images[i] = nid; if (n.imgMarks?.[old]) { n.imgMarks[nid] = rotateMarks(n.imgMarks[old]); delete n.imgMarks[old]; } Files.remove(old); Vault.put('notes', n); wireImgs(); }
       catch (e) { toast('轉不了，請確認網路後再試'); b.disabled = false; }
     }));
+    $('eImgBox').querySelectorAll('[data-vpdf]').forEach((b) => (b.onclick = () => { const p = n.pdfs[+b.dataset.vpdf]; openViewer({ fileId: p.id, name: p.name, type: 'pdf' }, true); }));
+    $('eImgBox').querySelectorAll('[data-delpdf]').forEach((b) => (b.onclick = () => { const [p] = n.pdfs.splice(+b.dataset.delpdf, 1); Files.remove(p.id); Vault.put('notes', n); wireImgs(); }));
     $('eImgBox').querySelectorAll('[data-delimg]').forEach((b) => (b.onclick = () => { const [f] = n.images.splice(+b.dataset.delimg, 1); Files.remove(f); if (n.imgMarks) delete n.imgMarks[f]; Vault.put('notes', n); wireImgs(); }));
   };
   NE && (NE.refresh = wireImgs);
   wireImgs();
-  $('eCancel').onclick = () => { if (isNew) { (n.images || []).forEach((f) => Files.remove(f)); notes().filter((t) => t.kind === 'tpl' && sopsOf(t).includes(id)).forEach((t) => { if (sopsOf(t).length === 1) Vault.del('notes', t.id); else { t.sopIds = sopsOf(t).filter((x) => x !== id); Vault.put('notes', t); } }); Vault.del('notes', id); } close(); };
+  $('eCancel').onclick = () => { if (isNew) { (n.images || []).forEach((f) => Files.remove(f)); (n.pdfs || []).forEach((p) => Files.remove(p.id)); notes().filter((t) => t.kind === 'tpl' && sopsOf(t).includes(id)).forEach((t) => { if (sopsOf(t).length === 1) Vault.del('notes', t.id); else { t.sopIds = sopsOf(t).filter((x) => x !== id); Vault.put('notes', t); } }); Vault.del('notes', id); } close(); };
   $('eSave').onclick = () => { collect(); delete n.refresh; Vault.put('notes', n); close(); };
   if ($('eDel')) $('eDel').onclick = () => { Vault.del('notes', id); close(); };
 }
@@ -3428,7 +3435,7 @@ async function pngBlob(fileId) {
   return await new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }
 async function openSend(n, c) { // 傳送前可以微調文字、勾選要附的圖片
-  const txt = fillTpl(n.body, c), imgs = n.images || [];
+  const txt = fillTpl(n.body, c), imgs = n.images || [], pdfs = n.pdfs || [];
   const canShare = !!navigator.canShare;
   ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>傳送 · ${esc(n.title)}</h2><button class="btn pri" id="sdX">關閉</button></div>
   <div class="ovbody" style="flex-direction:column;max-width:680px;margin:0 auto;width:100%">
@@ -3437,12 +3444,16 @@ async function openSend(n, c) { // 傳送前可以微調文字、勾選要附的
     <div class="actions" style="margin:0"><button class="btn pri" id="sdText">複製文字</button><button class="linkbtn" id="sdReset">恢復原文</button><button class="linkbtn" id="sdSave">把修改存回範本</button></div></div>
    ${imgs.length ? `<div class="sub">圖片 · 點圖片可以取消勾選，只傳要的</div>
    <div class="sendimgs">${imgs.map((f, i) => `<div class="sendimg on" data-sdi="${i}"><img data-sdimg="${f}" alt=""><span class="sdcheck">✓</span><button class="btn" data-sdcopy="${i}">複製這張</button></div>`).join('')}</div>` : ''}
-   ${canShare ? `<button class="btn pri" id="sdShare" style="align-self:flex-start">分享（文字${imgs.length ? '＋勾選的圖片' : ''}）</button><div class="sub">會跳出分享選單，選 LINE 或要傳的人。LINE 有時只收圖片、沒帶到文字，那就再按「複製文字」貼上。</div>` : imgs.length ? '<div class="sub">電腦上剪貼簿一次只能放一樣：先複製文字貼上，再一張一張複製圖片貼上。</div>' : ''}
+   ${pdfs.length ? `<div class="sub">PDF · 點一下取消勾選；按「存檔」可以另外存到手機再傳</div><div class="npdfs">${pdfs.map((p, i) => `<span class="sendpdf on" data-sdp="${i}"><span class="sdcheck">✓</span>📄 ${esc(p.name)}<button class="btn sm" data-sdpsave="${i}">存檔</button></span>`).join('')}</div>` : ''}
+   ${canShare ? `<button class="btn pri" id="sdShare" style="align-self:flex-start">分享（文字${imgs.length ? '＋勾選的圖片' : ''}${pdfs.length ? '＋PDF' : ''}）</button><div class="sub">會跳出分享選單，選 LINE 或要傳的人。LINE 有時只收圖片、沒帶到文字，那就再按「複製文字」貼上。</div>` : imgs.length ? '<div class="sub">電腦上剪貼簿一次只能放一樣：先複製文字貼上，再一張一張複製圖片貼上。</div>' : ''}
   </div></div>`;
   fitNotes();
   ov.querySelectorAll('[data-sdimg]').forEach((im) => Files.url(im.dataset.sdimg).then((u) => { if (u) im.src = u; }));
   ov.querySelectorAll('.sendimg').forEach((el) => (el.onclick = (e) => { if (e.target.closest('button')) return; el.classList.toggle('on'); }));
   const picked = () => [...ov.querySelectorAll('.sendimg.on')].map((el) => imgs[+el.dataset.sdi]);
+  const pdfFile = async (p) => { const u = await Files.url(p.id); if (!u) throw new Error('讀不到 PDF'); return new File([await (await fetch(u)).blob()], p.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf', { type: 'application/pdf' }); };
+  ov.querySelectorAll('.sendpdf').forEach((el) => (el.onclick = (e) => { if (e.target.closest('button')) return; el.classList.toggle('on'); }));
+  ov.querySelectorAll('[data-sdpsave]').forEach((b) => (b.onclick = async () => { try { shareOrSave([await pdfFile(pdfs[+b.dataset.sdpsave])]); } catch (e) { toast('PDF 讀取失敗，請確認網路'); } }));
   $('sdTxt').oninput = (e) => fitNote(e.target);
   $('sdX').onclick = () => (ov.innerHTML = '');
   $('sdReset').onclick = () => { $('sdTxt').value = txt; fitNote($('sdTxt')); };
@@ -3459,6 +3470,7 @@ async function openSend(n, c) { // 傳送前可以微調文字、勾選要附的
     try {
       const sel = picked();
       const files = await Promise.all(sel.map(async (f, i) => new File([await pngBlob(f)], `${(n.title || '圖片').replace(/[\\/:*?"<>|]/g, '_')}-${i + 1}.png`, { type: 'image/png' })));
+      for (const el of ov.querySelectorAll('.sendpdf.on')) files.push(await pdfFile(pdfs[+el.dataset.sdp]));
       const data = files.length ? { text: $('sdTxt').value, files } : { text: $('sdTxt').value };
       if (!navigator.canShare(data)) { toast('這台裝置不能一次分享圖片，請一張一張複製'); return; }
       await navigator.share(data);
