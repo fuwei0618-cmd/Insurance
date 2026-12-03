@@ -3027,7 +3027,7 @@ const scMargin = (cv) => { const w = cv.width, h = cv.height, m = 0.05; return [
 const scNameAt = (i) => SC.names[Math.min(i, SC.names.length - 1)];
 async function addShots(files) { // 連續拍：先全部收進來（自動找邊），拍完再一張一張調
   const my = SC; SC.loading = (SC.loading || 0) + files.length; if (!SC.img) renderScanner();
-  for (const f of files) { const cv = f instanceof HTMLCanvasElement ? f : await fileToCanvas(f); if (SC !== my) return; SC.loading--; if (!cv) { toast('有一張圖片打不開'); continue; }
+  for (const f of files) { const cv = f instanceof HTMLCanvasElement ? capCanvas(f) : await fileToCanvas(f); if (SC !== my) return; SC.loading--; if (!cv) { toast('有一張圖片打不開'); continue; }
     SC.shots.push({ img: cv, k: findPaper(cv) || scMargin(cv), name: scNameAt(SC.shots.length) }); if (!SC.img) renderScanner(); }
 }
 function scSaveCur() { const t = SC.shots[SC.cur]; if (!t || !SC.img) return; t.img = SC.img; t.k = SC.corners; const n = $('scName'); if (n) t.name = n.value || t.name; }
@@ -3203,9 +3203,10 @@ function nextQueued() { if (SC.queue.length) loadFile(SC.queue.shift()); else re
 function onFiles(files) { if (!SC || !files.length) return; if (SC.editDoc) { loadFile(files[0]); return; } if (SC.img) scList(); addShots([...files]); }
 fileIn.onchange = () => { onFiles(fileIn.files); fileIn.value = ''; };
 fileLib.onchange = () => { onFiles(fileLib.files); fileLib.value = ''; };
-async function fileToCanvas(f) {
+function capCanvas(src, max = 3600) { const s = Math.min(1, max / Math.max(src.width, src.height)); if (s === 1) return src; const cv = document.createElement('canvas'); cv.width = Math.round(src.width * s); cv.height = Math.round(src.height * s); cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); return cv; }
+async function fileToCanvas(f, max = 3600) {
   const bmp = await createImageBitmap(f).catch(() => null); if (!bmp) return null;
-  const s = Math.min(1, 3600 / Math.max(bmp.width, bmp.height)); // 原圖保留夠大，掃描後字才清楚
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height)); // 原圖保留夠大，掃描後字才清楚
   const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
   return cv;
 }
@@ -3293,7 +3294,7 @@ async function pdfToImages(rec, coll, i, btn) { // PDF 每一頁轉成清楚的�
 }
 async function recropDoc(rec, coll, i) { // 編輯文件第一頁：裁切・調色（有原圖就從原圖），上面可以切到「標註、遮罩」
   const d = rec.docs[i]; if (!d) return; toast('打開中…');
-  try { const sc = d.scan, blob = await (await fetch(await Files.url(sc?.src || d.fileId))).blob(); const cv = await fileToCanvas(blob); if (!cv) throw 0;
+  try { const sc = d.scan, blob = await (await fetch(await Files.url(sc?.src || d.fileId))).blob(); const cv = await fileToCanvas(blob, sc?.src ? 1e5 : 3600); if (!cv) throw 0; // 原圖照原尺寸打開，存好的四個角才會對準（相機拍的可能超過 3600）
     openScanner({ docs: [] }, { names: [d.name], filter: sc?.filter || 'color', onCancel: () => App.render(), onDone: async (pages, st) => { const p = pages[0];
       if (p && st.changed) { const old = d.fileId; d.fileId = await Files.add(p.blob, d.name);
         if (sc?.src && p.k) d.scan = { src: sc.src, k: p.k.map((q) => q.map((v) => Math.round(v))), filter: p.filter, level: p.level }; else Object.assign(d, await scanMeta(p));
