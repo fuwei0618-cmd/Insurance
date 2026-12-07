@@ -1031,3 +1031,15 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .rgc.now.rs-empty{outline:0;border-color:var(--muted)}
 .rgn,.rgcorner{position:sticky;left:0;z-index:1;background:var(--card)}
 .rs-todo{box-shadow:inset 0 0 0 1px var(--line)}
+/* 年輪：一頁看完 */
+.rghead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.rghead h1{margin:0;font-size:22px}.rghead .rglegend{margin:0}.rghint{font-size:12px}.rgbtns{margin-left:auto;display:flex;gap:6px}
+.rgwrap{padding:4px 6px;margin-top:4px}
+.rggrid{gap:3px 5px}
+.rgh{padding:3px 4px;font-size:12.5px;flex-direction:row;justify-content:center;gap:6px}
+.rgg{padding:4px 4px 0;font-size:12px;gap:6px}
+.rgadd{width:20px;height:20px;font-size:12px}
+.rgn{padding:2px 6px;font-size:14px}
+.rgc{min-height:34px;padding:3px 6px;font-size:13px;border-radius:8px}
+.rgdot{top:4px;right:5px}
+.rgmood{font-size:12px}
+.rglegend .rgc{padding:3px 12px;font-size:12px}

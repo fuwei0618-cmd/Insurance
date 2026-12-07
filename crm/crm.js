@@ -2397,9 +2397,7 @@ function ringsHTML() {
   const cell = (rid, c) => { const x = d.cells[rid + '|' + c.k]; const cls = x ? (RING_ST[x.s] || RING_ST.todo)[1] : 'rs-empty';
     return `<button type="button" class="rgc ${cls}${c.k === now ? ' now' : ''}" data-rgc="${rid}|${c.k}" title="${esc(x?.d || '')}">${x ? esc(x.t || (RING_ST[x.s] || [''])[0]) : ''}${x?.d ? '<i class="rgdot"></i>' : ''}</button>`; };
   const moodCell = (c) => { const m = d.mood?.[c.k]; return `<button type="button" class="rgc rgmood${c.k === now ? ' now' : ''}" data-rgm="${c.k}" title="${esc(m?.d || '')}">${m ? `💬 ${esc(m.t)}` : ''}</button>`; };
-  return `<div class="colhead"><h1>${RING_NAME} <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-nav="quick">‹ 快查</button><button class="btn" data-act="rgaddcol">＋ 加一欄</button></span></h1>
-   <div class="sub">一列一件事，往右看它怎麼長大。點格子改狀態、寫細節；有小點的格子裡有細節。</div>
-   <div class="rglegend">${Object.values(RING_ST).map(([l, c]) => `<span class="rgc ${c}">${l}</span>`).join('')}</div></div>
+  return `<div class="rghead"><h1>${RING_NAME}</h1><div class="rglegend">${Object.values(RING_ST).map(([l, c]) => `<span class="rgc ${c}">${l}</span>`).join('')}</div><span class="sub rghint">點格子改；有小點＝有細節</span><span class="rgbtns"><button class="btn" data-nav="quick">‹ 快查</button><button class="btn" data-act="rgaddcol">＋ 加一欄</button></span></div>
   <div class="rgwrap"><div class="rggrid" style="--n:${cols.length}">
    <div class="rgh rgcorner"></div>${cols.map((c) => `<button type="button" class="rgh${c.k === now ? ' now' : ''}" data-rgcol="${c.k}"><b>${esc(c.l)}</b>${c.k === now ? '<small>現在</small>' : ''}</button>`).join('')}
    ${d.groups.map((g) => `<div class="rgg">${esc(g.icon || '')} ${esc(g.name)}<button type="button" class="rgadd" data-rgaddrow="${g.id}" aria-label="在${esc(g.name)}加一列">＋</button></div>${g.rows.map((r) => `<button type="button" class="rgn" data-rgrow="${g.id}|${r.id}">${esc(r.name)}</button>${cols.map((c) => cell(r.id, c)).join('')}`).join('')}`).join('')}
