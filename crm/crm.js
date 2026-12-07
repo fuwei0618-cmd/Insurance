@@ -483,6 +483,7 @@ const App = {
     else if (v === 'tpl') h += '<section class="wide">' + notesHTML('tpl') + '</section>';
     else if (v === 'gifts') h += '<section class="wide">' + giftsHTML() + '</section>';
     else if (v === 'binder') h += '<section class="wide">' + binderHTML() + '</section>';
+    else if (v === 'rings') h += '<section class="wide">' + ringsHTML() + '</section>';
     h += tabsHTML();
     const ae = document.activeElement, keep = ae?.id, pos = ae?.selectionStart, pos2 = ae?.selectionEnd; // 重畫後把游標放回原本那格，鍵盤才不會收起來
     const typing = ae && app.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button'].includes(ae.type)));
@@ -2339,7 +2340,112 @@ function quickHTML() {
   <div class="card"><h3>同步</h3>${syncHTML()}<div class="sub">資料加密後存在 OneDrive › 應用程式 › Work › ${esc(FOLDER)}。iPad 和手機登入同一個帳號就會自動同步。每天第一次打開會自動備份一份，保留 30 天。</div>
    <div class="actions"><button class="btn" data-act="backups">備份與還原</button><button class="btn" data-act="trash">最近刪除${Files.trashed().filter((f) => f.trashCtx).length ? ' ' + Files.trashed().filter((f) => f.trashCtx).length : ''}</button></div>
    <div class="actions"><button class="btn" data-act="import">批次匯入</button><button class="btn" data-act="exportnotes">複製新契約備註（去掉姓名）</button><button class="btn" data-act="lock">鎖定</button><button class="btn" data-act="signout">登出</button></div></div>
-  </div>`;
+  </div>
+  <div class="rgentry"><button class="rgdoor" data-nav="rings" aria-label="${RING_NAME}">🌳</button></div>`;
+}
+
+/* ================= 年輪：自己的成長紀錄（項目 × 時間的格子表，存在 settings 'rings'），入口藏在快查最下面 ================= */
+const RING_NAME = '年輪';
+const RING_ST = { done: ['完成', 'rs-done'], doing: ['進行中', 'rs-doing'], stuck: ['卡住', 'rs-stuck'], todo: ['還沒開始', 'rs-todo'] };
+const RING_SEED = {
+  cols: [{ k: '2026-10', l: '10 月', from: '2026-10-01', to: '2026-10-31' }, { k: '2026-11', l: '11 月', from: '2026-11-01', to: '2026-11-30' }, { k: '2026-12', l: '12 月', from: '2026-12-01', to: '2026-12-31' }, { k: '2027H1', l: '2027 上半年', from: '2027-01-01', to: '2027-06-30' }, { k: '2027H2', l: '2027 下半年', from: '2027-07-01', to: '2027-12-31' }],
+  groups: [
+    { id: 'g1', icon: '🛠', name: '工具', rows: [{ id: 'r1', name: '工作手冊' }, { id: 'r2', name: '保險手冊' }, { id: 'r3', name: '萬用小抄' }, { id: 'r4', name: '步驟圖' }] },
+    { id: 'g2', icon: '🤝', name: '經營', rows: [{ id: 'r5', name: '服務件、未訪件' }, { id: 'r6', name: '親友' }, { id: 'r7', name: '年曆 50 份' }, { id: 'r8', name: '哥哥的人脈' }] },
+    { id: 'g3', icon: '📚', name: '學習', rows: [{ id: 'r9', name: '商品研究' }, { id: 'r10', name: '早會學習' }, { id: 'r11', name: '工具書' }, { id: 'r12', name: '核保重點' }] },
+  ],
+  cells: {
+    'r1|2026-10': { s: 'done', t: '上線', d: '掃描文件、理賠參考、客戶資料、SOP' },
+    'r1|2026-11': { s: 'done', t: '掃描升級', d: '連續拍、去陰影、原圖重裁；送禮表；新契約準備清單' },
+    'r1|2026-12': { s: 'done', t: '電訪問卷', d: '服務件總表、聊天地圖、下次聯絡提醒、⑥活動邀約、⑦未訪件確認；辦理紀錄加拜訪、新契約步驟；問卷加集團轉介小符號；範本可附 PDF' },
+    'r1|2027H1': { s: 'doing', t: '加早會筆記', d: '早會筆記、商品測驗' },
+    'r2|2026-10': { s: 'done', t: '專題頁', d: '三章專題頁上線' },
+    'r2|2027H1': { s: 'doing', t: '加商品頁', d: '收進早會學到的、樂康癌等商品頁' },
+    'r3|2026-12': { s: 'doing', t: '再微調', d: 'A4、A7 雙面小抄' },
+    'r4|2026-12': { s: 'done', t: '做了三張', d: 'App 拜訪確認、官網變更扣款帳戶、官網保單恢復效力' },
+    'r5|2026-10': { s: 'doing', t: '拿到名單', d: '200 多位服務件名單' },
+    'r5|2026-11': { s: 'doing', t: '開始打', d: '電訪流程、問卷、聊天地圖邊打邊改' },
+    'r5|2026-12': { s: 'done', t: '第一次約到', d: '12/1：名單 282，打過 36、接通 16、加 LINE 53、見面 2。12/6 第一次約到未訪件。' },
+    'r5|2027H1': { s: 'doing', t: '健檢→建議書', d: '保單校正 → 保單健檢 → 建議書' },
+    'r6|2026-12': { s: 'done', t: '第一次開口', d: '搭單位的受益人問卷親訪，第一次主動跟親友談保險' },
+    'r6|2027H1': { s: 'doing', t: '帶到建議書', d: '' },
+    'r7|2026-12': { s: 'doing', t: '盡力送', d: '親友、哥哥附近的小吃店、鄰居商家；這週發完已約好的' },
+    'r8|2026-12': { s: 'doing', t: '送年曆', d: '請哥哥幫忙送給附近的小吃店，送得很順利' },
+    'r8|2027H1': { s: 'todo', t: '老闆需求', d: '產險、團險、頭家壓箱保' },
+    'r9|2026-10': { s: 'doing', t: '起草題庫', d: 'QA 和考題' },
+    'r9|2026-12': { s: 'stuck', t: '答不出來', d: '客戶問很簡單的定期癌症險樂康癌，回答得支支吾吾' },
+    'r9|2027H1': { s: 'doing', t: '測驗開始', d: '像 Vocal App 的測驗，樂康癌第一張' },
+    'r9|2027H2': { s: 'todo', t: '開口有底氣', d: '' },
+    'r10|2026-11': { s: 'doing', t: '核保簡報', d: '115H2 核保簡報筆記，放在核保重點草稿' },
+    'r10|2026-12': { s: 'doing', t: '想格式', d: '12/7 國泰新聞當範例：一句重點 → 怎麼跟客戶說 → 適合誰 → 一題測驗 → 收進哪裡' },
+    'r10|2027H1': { s: 'todo', t: '每天記', d: '官方 CSN 每日新聞、主管專題、同事舉績分享' },
+    'r11|2026-11': { s: 'doing', t: '開始', d: '儲蓄・投資：活頁簿＋手冊第四章' },
+    'r11|2026-12': { s: 'stuck', t: '等主管', d: '等主管決定放哪幾張商品' },
+    'r12|2026-11': { s: 'doing', t: '草稿', d: '' },
+    'r12|2026-12': { s: 'stuck', t: '等資料', d: '健康告知書題目、核保案例、常見科別' },
+  },
+  mood: {
+    '2026-11': { t: '有聊天地圖了', d: '從一剛開始不知道聊甚麼，到現在有聊天地圖。雖然還沒實踐，至少我開始了，也有想法了。' },
+    '2026-12': { t: '延伸信心了', d: '雖然今天沒有成功見到客戶……但是我已經延伸信心了。\n終於第一次主動跟親友談保險相關的東西。\n他們把年曆掛在家裡，我會很開心的。\n樂康癌回答得支支吾吾，有夠丟臉。\n所以我多了電訪、約訪 App、流程小抄和經驗！開心。' },
+  },
+};
+function ringData() { const r = Vault.get('settings', 'rings'); return r && r.cols ? r : { id: 'rings', ...JSON.parse(JSON.stringify(RING_SEED)) }; }
+function ringSave(d) { Vault.put('settings', { ...d, id: 'rings' }); }
+function ringNow(d) { const t = localDay(); return (d.cols.find((c) => c.from <= t && t <= c.to) || {}).k; }
+function ringsHTML() {
+  const d = ringData(), now = ringNow(d), cols = d.cols;
+  const cell = (rid, c) => { const x = d.cells[rid + '|' + c.k]; const cls = x ? (RING_ST[x.s] || RING_ST.todo)[1] : 'rs-empty';
+    return `<button type="button" class="rgc ${cls}${c.k === now ? ' now' : ''}" data-rgc="${rid}|${c.k}" title="${esc(x?.d || '')}">${x ? esc(x.t || (RING_ST[x.s] || [''])[0]) : ''}${x?.d ? '<i class="rgdot"></i>' : ''}</button>`; };
+  const moodCell = (c) => { const m = d.mood?.[c.k]; return `<button type="button" class="rgc rgmood${c.k === now ? ' now' : ''}" data-rgm="${c.k}" title="${esc(m?.d || '')}">${m ? `💬 ${esc(m.t)}` : ''}</button>`; };
+  return `<div class="colhead"><h1>${RING_NAME} <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-nav="quick">‹ 快查</button><button class="btn" data-act="rgaddcol">＋ 加一欄</button></span></h1>
+   <div class="sub">一列一件事，往右看它怎麼長大。點格子改狀態、寫細節；有小點的格子裡有細節。</div>
+   <div class="rglegend">${Object.values(RING_ST).map(([l, c]) => `<span class="rgc ${c}">${l}</span>`).join('')}</div></div>
+  <div class="rgwrap"><div class="rggrid" style="--n:${cols.length}">
+   <div class="rgh rgcorner"></div>${cols.map((c) => `<button type="button" class="rgh${c.k === now ? ' now' : ''}" data-rgcol="${c.k}"><b>${esc(c.l)}</b>${c.k === now ? '<small>現在</small>' : ''}</button>`).join('')}
+   ${d.groups.map((g) => `<div class="rgg">${esc(g.icon || '')} ${esc(g.name)}<button type="button" class="rgadd" data-rgaddrow="${g.id}" aria-label="在${esc(g.name)}加一列">＋</button></div>${g.rows.map((r) => `<button type="button" class="rgn" data-rgrow="${g.id}|${r.id}">${esc(r.name)}</button>${cols.map((c) => cell(r.id, c)).join('')}`).join('')}`).join('')}
+   <div class="rgg">💬 我</div><div class="rgn rgmn">這個時候的我</div>${cols.map(moodCell).join('')}
+  </div></div>`;
+}
+function ringEdit(key, isMood) { // 點格子：狀態＋格子裡的短字＋細節
+  const d = ringData(), x = isMood ? (d.mood?.[key] || {}) : (d.cells[key] || {}), [rid, ck] = isMood ? ['', key] : key.split('|');
+  const row = d.groups.flatMap((g) => g.rows).find((r) => r.id === rid), col = d.cols.find((c) => c.k === ck);
+  let st = x.s || (isMood ? '' : 'doing');
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${isMood ? '💬 這個時候的我' : esc(row?.name || '')} · ${esc(col?.l || '')}</h2>${(isMood ? d.mood?.[key] : d.cells[key]) ? '<button class="btn danger" id="rgDel">清空</button>' : ''}<button class="btn" id="rgX">取消</button><button class="btn pri" id="rgOk">儲存</button></div>
+   <div class="ovbody" style="flex-direction:column;max-width:640px;margin:0 auto;width:100%">
+    ${isMood ? '' : `<div class="f">狀態</div><div class="rgpick" id="rgSt">${Object.entries(RING_ST).map(([k, [l, c]]) => `<button type="button" class="rgc ${c}${st === k ? ' rgsel' : ''}" data-s="${k}">${l}</button>`).join('')}</div>`}
+    <label class="f">${isMood ? '一句話（格子裡顯示）' : '格子裡的字（兩三個字就好）'}<input type="text" id="rgT" value="${esc(x.t || '')}" maxlength="12" placeholder="${isMood ? '例：延伸信心了' : '例：第一次約到'}"></label>
+    <label class="f">${isMood ? '那時候說的話' : '細節'}<textarea id="rgD" class="grow" rows="5" placeholder="${isMood ? '當下的心情，原本怎麼說就怎麼寫' : '做了什麼、卡在哪、下一步'}">${esc(x.d || '')}</textarea></label></div></div>`;
+  ov.querySelectorAll('#rgSt [data-s]').forEach((b) => (b.onclick = () => { st = b.dataset.s; ov.querySelectorAll('#rgSt [data-s]').forEach((y) => y.classList.toggle('rgsel', y === b)); }));
+  $('rgX').onclick = () => { ov.innerHTML = ''; };
+  if ($('rgDel')) $('rgDel').onclick = () => { if (isMood) delete d.mood[key]; else delete d.cells[key]; ringSave(d); ov.innerHTML = ''; App.render(); };
+  $('rgOk').onclick = () => { const t = $('rgT').value.trim(), dd = $('rgD').value.trim();
+    if (isMood) { d.mood = d.mood || {}; if (t || dd) d.mood[key] = { t: t || dd.slice(0, 8), d: dd }; else delete d.mood[key]; }
+    else d.cells[key] = { s: st, t, d: dd };
+    ringSave(d); ov.innerHTML = ''; App.render(); };
+  setTimeout(() => $('rgT')?.focus(), 50);
+}
+function ringRow(gid, rid) { // 改名、刪除，或在這組加一列
+  const d = ringData(), g = d.groups.find((x) => x.id === gid); if (!g) return; const r = rid ? g.rows.find((x) => x.id === rid) : null;
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${r ? '這一列' : '在「' + esc(g.name) + '」加一列'}</h2>${r ? '<button class="btn danger" id="rgDel">刪除這一列</button>' : ''}<button class="btn" id="rgX">取消</button><button class="btn pri" id="rgOk">儲存</button></div>
+   <div class="ovbody" style="flex-direction:column;max-width:520px;margin:0 auto;width:100%"><label class="f">名稱<input type="text" id="rgN" value="${esc(r?.name || '')}" placeholder="例：轉介紹"></label></div></div>`;
+  $('rgX').onclick = () => { ov.innerHTML = ''; };
+  if ($('rgDel')) $('rgDel').onclick = (e) => { if (!armConfirm(e.currentTarget, '再按一次刪除（格子內容也會刪）')) return; g.rows = g.rows.filter((x) => x !== r); Object.keys(d.cells).forEach((k) => { if (k.startsWith(r.id + '|')) delete d.cells[k]; }); ringSave(d); ov.innerHTML = ''; App.render(); };
+  $('rgOk').onclick = () => { const n = $('rgN').value.trim(); if (!n) { ov.innerHTML = ''; return; } if (r) r.name = n; else g.rows.push({ id: uid(), name: n }); ringSave(d); ov.innerHTML = ''; App.render(); };
+  setTimeout(() => $('rgN')?.focus(), 50);
+}
+function ringCol(ck) { // 加一欄或改欄名、日期
+  const d = ringData(), c = ck ? d.cols.find((x) => x.k === ck) : null, last = d.cols.at(-1);
+  const nx = (() => { if (c || !last) return { l: '', from: '', to: '' }; const s = new Date(last.to + 'T00:00:00'); s.setDate(s.getDate() + 1); const f = s.toISOString().slice(0, 10), e = new Date(s.getFullYear(), s.getMonth() + 1, 0); return { l: `${s.getMonth() + 1} 月`, from: f, to: `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}` }; })();
+  const v = c || nx;
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${c ? '這一欄' : '加一欄'}</h2>${c ? '<button class="btn danger" id="rgDel">刪除這一欄</button>' : ''}<button class="btn" id="rgX">取消</button><button class="btn pri" id="rgOk">儲存</button></div>
+   <div class="ovbody" style="flex-direction:column;max-width:520px;margin:0 auto;width:100%"><label class="f">欄名<input type="text" id="rgL" value="${esc(v.l)}" placeholder="例：1 月、2027 上半年"></label>
+    <div class="grid2"><label class="f">從<input type="date" id="rgF" value="${esc(v.from)}"></label><label class="f">到<input type="date" id="rgE" value="${esc(v.to)}"></label></div><div class="sub">今天落在哪一欄，那一欄就會加框標「現在」。</div></div></div>`;
+  $('rgX').onclick = () => { ov.innerHTML = ''; };
+  if ($('rgDel')) $('rgDel').onclick = (e) => { if (!armConfirm(e.currentTarget, '再按一次刪除（這欄格子也會刪）')) return; d.cols = d.cols.filter((x) => x !== c); Object.keys(d.cells).forEach((k) => { if (k.endsWith('|' + c.k)) delete d.cells[k]; }); if (d.mood) delete d.mood[c.k]; ringSave(d); ov.innerHTML = ''; App.render(); };
+  $('rgOk').onclick = () => { const l = $('rgL').value.trim(), f = $('rgF').value, e = $('rgE').value; if (!l) { ov.innerHTML = ''; return; }
+    if (c) Object.assign(c, { l, from: f, to: e }); else d.cols.push({ k: uid(), l, from: f, to: e });
+    d.cols.sort((a, b) => (a.from || '9').localeCompare(b.from || '9')); ringSave(d); ov.innerHTML = ''; App.render(); };
+  setTimeout(() => $('rgL')?.focus(), 50);
 }
 
 /* ================= 活頁簿目錄：DM 活頁簿要放什麼、放好打勾（存在 settings 'binder'） ================= */
@@ -2532,6 +2638,11 @@ app.addEventListener('click', async (e) => {
   const uwp = e.target.closest('[data-uwsys]'); if (uwp) { const inp = document.getElementById('uwQ'); if (inp) inp.value = ''; uwFilter(uwp.dataset.uwsys); return; }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; const c = cur();
   if (d.tabmore) { S.tabMore = !S.tabMore; App.render(); return; }
+  if (d.rgc) { ringEdit(d.rgc, false); return; }
+  if (d.rgm) { ringEdit(d.rgm, true); return; }
+  if (d.rgrow) { const [g, r] = d.rgrow.split('|'); ringRow(g, r); return; }
+  if (d.rgaddrow) { ringRow(d.rgaddrow, ''); return; }
+  if (d.rgcol) { ringCol(d.rgcol); return; }
   if (d.nav) { S.tabMore = false; if (d.nav === 'calls' && !S.kcalling) { S.ktable = true; S.kfromTable = false; } S.view = d.nav; S.showDetail = false; S.q = ''; App.render(); return; }
   if (d.cat) { S.cat = d.cat; App.render(); return; }
   if (d.cg) { S.cg = d.cg; S.cat = '全部'; const g = GROUPS.find((x) => x.name === d.cg); if (g) { const has = g.cats.filter((k) => cases().some((c) => c.cat === k)); if (has.length === 1) S.cat = has[0]; } App.render(); return; }
@@ -2680,6 +2791,7 @@ app.addEventListener('click', async (e) => {
     case 'newgevent': openNewGiftEvent(); break;
     case 'nctpl': openNcTplEditor(); break;
     case 'kedit': S.kedit = !S.kedit; App.render(); break;
+    case 'rgaddcol': ringCol(''); break;
     case 'railtog': S.railMini = !S.railMini; try { localStorage.setItem('crm-railmini', S.railMini ? '1' : '0'); } catch (e) { } App.render(); break;
     case 'korder': openCallOrderImport(); break;
     case 'kstart': kStartCalling(null); break;
