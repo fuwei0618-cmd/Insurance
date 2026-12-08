@@ -1416,10 +1416,50 @@ function giftCounts(ev) {
   giftsOf(ev.id).forEach((g) => Object.entries(g.items || {}).forEach(([id, n]) => { if (!out[id]) return; out[id][g.status === '已送' ? 'done' : 'plan'] += n; }));
   return out;
 }
+const GCY_SEED = { id: 'gcycle', year: 2027,
+  rows: [
+    { k: 'hol', name: '🎉 節日', items: [[2, '農曆年 2/6'], [5, '母親節 5/9'], [6, '端午 6/9'], [8, '父親節 8/8'], [9, '中秋 9/15'], [9, '教師節 9/28']] },
+    { k: 'prep', name: '🛒 準備', items: [[1, '春聯、紅包袋'], [4, '訂花'], [5, '訂粽子'], [7, '訂父親節禮'], [8, '預購中秋禮'], [9, '教師節小禮']] },
+    { k: 'cal', name: '📅 年曆', items: [[8, '8/31 前全部訂完'], [9, '列送年曆名單'], [10, '10/15 前全部到貨'], [11, '送年曆'], [12, '送年曆']] },
+    { k: 'biz', name: '💼 業務', items: [[1, '出國旅平險'], [3, '保費扣除額'], [5, '報稅季'], [7, '暑假旅平險'], [12, '年底保單健檢']] },
+  ],
+  vendors: [['彩豐', '掛軸年曆、月曆', ''], ['達標', '桌曆、筆記本', ''], ['國泰公版', '筆記本', ''], ['同事團訂（廠商待查）', '筆記本，5 本以上可印名字', '']],
+  vnote: '全部 8/31 前訂完、10/15 前到貨',
+  tiers: [['A 小心意', '100 以內', '生活圈：狗友、鄰居店家', '年曆、春聯、小包餅乾'], ['B 一般', '100–300', '一般客戶、親友', '小盆花、護手霜、粽子、小月餅盒'], ['C 重要', '300–600', '長期往來、會轉介紹的人', '精緻禮盒、文旦、蛋黃酥'], ['D 特別', '600 以上', '極少數、特別感謝', '看情況']],
+  tnote: '禮物是平常的問候，不跟投保綁在一起（不說「買就送」）。' };
+function gcyData() { const r = Vault.get('settings', 'gcycle'); return r && r.rows ? r : JSON.parse(JSON.stringify(GCY_SEED)); }
+function gcySave(d) { Vault.put('settings', { ...d, id: 'gcycle' }); }
+function gcycleHTML() {
+  const d = gcyData(), nowM = new Date().getMonth() + 1, M = [...Array(12)].map((_, i) => i + 1);
+  const hasEv = (t) => gevents().find((x) => x.name === d.year + ' ' + t.replace(/\s*\d+\/\d+.*$/, ''));
+  const cell = (r, m) => `<div class="gcyc${m === nowM ? ' now' : ''}" data-gcyc="${r.k}|${m}">${r.items.filter((x) => x[0] === m).map((x) => r.k === 'hol' ? `<button type="button" class="gcyp hol${hasEv(x[1]) ? ' has' : ''}" data-gcyev="${esc(x[1])}" title="點一下：建成送禮活動">${esc(x[1])}</button>` : `<span class="gcyp ${r.k}">${esc(x[1])}</span>`).join('')}</div>`;
+  const tbl = (key, head, rows) => `<table class="gcyt"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, i) => `<tr>${row.map((v, j) => `<td><input data-gcyt="${key}|${i}|${j}" value="${esc(v)}"></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<div class="colhead"><h1>送禮專區 <span style="display:flex;gap:6px"><button class="btn" data-act="gcyoff">← 回送禮</button></span></h1></div>
+  <div class="gcyhead"><b>📅 ${d.year} 年度週期</b><span class="sub">點格子改內容；點節日建成送禮活動（綠色＝已建）</span></div>
+  <div class="gcywrap"><div class="gcygrid"><div class="gcyh"></div>${M.map((m) => `<div class="gcyh${m === nowM ? ' now' : ''}">${m} 月</div>`).join('')}
+   ${d.rows.map((r) => `<div class="gcyn">${esc(r.name)}</div>${M.map((m) => cell(r, m)).join('')}`).join('')}</div></div>
+  <div class="gcybot"><div><h3>年曆・贈品廠商 <span class="sub"><input data-gcyt="vnote" value="${esc(d.vnote || '')}"></span></h3>${tbl('vendors', ['廠商', '品項', '備註'], d.vendors)}</div>
+   <div><h3>伴手禮價格分級</h3>${tbl('tiers', ['等級', '價格', '給誰', '例子'], d.tiers)}<div class="sub gcynote">⚠ <input data-gcyt="tnote" value="${esc(d.tnote || '')}"></div></div></div>`;
+}
+function gcyEdit(key) {
+  const d = gcyData(), [rk, m] = key.split('|'), r = d.rows.find((x) => x.k === rk); if (!r) return;
+  const cur = r.items.filter((x) => x[0] === +m).map((x) => x[1]).join('\n');
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${esc(r.name)} · ${m} 月</h2><button class="btn" id="gcX">取消</button><button class="btn pri" id="gcOk">儲存</button></div>
+   <div class="ovbody" style="flex-direction:column;max-width:560px;margin:0 auto;width:100%"><label class="f">一行一件事${rk === 'hol' ? '（例：中秋 9/15）' : ''}<textarea id="gcT" class="grow" rows="6">${esc(cur)}</textarea></label></div></div>`;
+  $('gcX').onclick = () => (ov.innerHTML = '');
+  $('gcOk').onclick = () => { const lines = $('gcT').value.split('\n').map((x) => x.trim()).filter(Boolean); r.items = [...r.items.filter((x) => x[0] !== +m), ...lines.map((t) => [+m, t])]; gcySave(d); ov.innerHTML = ''; App.render(); };
+  setTimeout(() => $('gcT')?.focus(), 30);
+}
+function gcyToEvent(t) {
+  const d = gcyData(), name = d.year + ' ' + t.replace(/\s*\d+\/\d+.*$/, ''); let ev = gevents().find((x) => x.name === name);
+  if (!ev) { ev = Vault.put('gevents', { name, note: '', items: [] }); toast('已建立「' + name + '」'); }
+  S.gcycle = false; S.gev = ev.id; S.gedit = !(ev.items || []).length; App.render();
+}
 function giftsHTML() {
+  if (S.gcycle) return gcycleHTML();
   const evs = gevents(); if (!evs.some((x) => x.id === S.gev)) S.gev = evs[0]?.id || null; const ev = Vault.get('gevents', S.gev);
   if (ev) calls().filter((k) => kgWants(k) && !giftsOf(ev.id).some((g) => g.who?.type === 'call' && g.who.id === k.id)).forEach((k) => kgRec(k.id)); // 之前勾了「要」但還沒進送禮表的，補進來
-  const head = `<div class="colhead"><h1>送禮專區 <span style="display:flex;gap:6px"><button class="btn" data-act="newgevent">＋ 新活動</button></span></h1>
+  const head = `<div class="colhead"><h1>送禮專區 <span style="display:flex;gap:6px"><button class="btn" data-act="gcyon">📅 年度週期</button><button class="btn" data-act="newgevent">＋ 新活動</button></span></h1>
    <div class="chips">${evs.map((x) => `<button class="chip${x.id === S.gev ? ' on' : ''}" data-gev="${x.id}">${esc(x.name || '未命名')}</button>`).join('')}</div></div>`;
   if (!ev) return head + `<div class="empty">還沒有活動。按「＋ 新活動」，例如「2027 年曆」。年曆、中秋、拜訪、出國伴手禮都可以用，下一次可以從舊活動複製品項。</div>`;
   const cnt = giftCounts(ev), all = giftsOf(ev.id);
@@ -2622,6 +2662,7 @@ function newCase(cat) { const c = saveCase({ date: localDay(), client: '', title
 function armConfirm(b, label) { if (b.dataset.confirm) return true; b.dataset.confirm = 1; b.textContent = label; setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; App.render(); } }, 4000); return false; }
 app.addEventListener('click', async (e) => {
   { const km = e.target.closest('.kmenu button'); if (km) km.closest('details')?.removeAttribute('open'); } // 選單按完就收起來，不擋畫面
+  { const gp = e.target.closest('[data-gcyev]'); if (gp) { gcyToEvent(gp.dataset.gcyev); return; } const gc = e.target.closest('[data-gcyc]'); if (gc) { gcyEdit(gc.dataset.gcyc); return; } }
   const rview = e.target.closest('[data-refview]'); // 理賠參考：點圖片看遮罩版，可以左右翻
   if (rview) { const rc = Vault.get('cases', S.refSel); if (!rc) return; const list = refDocs(rc).map(([x]) => x); showGallery({ list, i: +rview.dataset.refview, masked: true }); return; }
   const rdoc = e.target.closest('[data-refdoc]'); // 理賠參考：點文件選／取消
@@ -2790,6 +2831,8 @@ app.addEventListener('click', async (e) => {
     case 'nctpl': openNcTplEditor(); break;
     case 'kedit': S.kedit = !S.kedit; App.render(); break;
     case 'rgaddcol': ringCol(''); break;
+    case 'gcyon': S.gcycle = true; App.render(); break;
+    case 'gcyoff': S.gcycle = false; App.render(); break;
     case 'railtog': S.railMini = !S.railMini; try { localStorage.setItem('crm-railmini', S.railMini ? '1' : '0'); } catch (e) { } App.render(); break;
     case 'korder': openCallOrderImport(); break;
     case 'kstart': kStartCalling(null); break;
@@ -2983,6 +3026,10 @@ app.addEventListener('change', (e) => { // 送禮表格：直接改數量、分�
     toast(hit ? `已連到${t === 'client' ? '客戶' : '服務件'}「${name}」` : t === 'other' ? '已改成親友' : `已標成${t === 'client' ? '客戶' : '服務件'}（找不到同名的，先只標類型）`); return;
   }
   if (ds.gdone) { const g = Vault.get('gifts', ds.gdone); if (!g) return; g.status = e.target.checked ? '已送' : '預備'; g.doneDate = e.target.checked ? localDay() : ''; Vault.put('gifts', g); App.render(); }
+});
+app.addEventListener('change', (e) => { // 送禮：年度週期的表格
+  const k = e.target.dataset?.gcyt; if (!k) return; const d = gcyData(), [a, i, j] = k.split('|');
+  if (i == null) d[a] = e.target.value.trim(); else d[a][+i][+j] = e.target.value.trim(); gcySave(d);
 });
 app.addEventListener('change', (e) => { // 送禮：品項和活動名稱
   const gi = e.target.dataset?.gitem; if (gi) { const ev = Vault.get('gevents', S.gev); const it = ev?.items.find((x) => x.id === gi); if (!it) return; const f = e.target.dataset.gf; it[f] = f === 'qty' ? Math.max(0, parseInt(e.target.value, 10) || 0) : e.target.value.trim(); Vault.put('gevents', ev); App.render(); return; }
