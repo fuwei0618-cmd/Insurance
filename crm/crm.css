@@ -1146,3 +1146,24 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .qzpage.wide .qzq{font-size:19px}.qzpage.wide .qzo{padding:11px 14px}
 .qzpage.wide .qzresw{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}.qzpage.wide .qzresw>.qzcard:first-child{position:sticky;top:10px}.qzpage.wide .qzbadl .qzh{margin-top:0}
 @media (prefers-color-scheme:dark){.qzrow.sel{background:#34322B}.qzpane{background:rgba(42,41,37,.6)}}
+/* 練習：商品三欄（投保前／保單有效期間／出險理賠） */
+.qzbar .qzc,.qzbar .qzstar{flex:none}.qzbar>b{min-width:0}
+.qzcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.qzcol{display:flex;flex-direction:column;gap:6px;border-radius:16px;padding:8px;background:rgba(251,247,238,.6);border:1px solid var(--qzl)}
+.qzcol.c0{border-top:4px solid #8FA9C4}.qzcol.c1{border-top:4px solid #9DB585}.qzcol.c2{border-top:4px solid #E0A27A}
+.qzch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:4px 4px 6px}.qzch>div:first-child{display:flex;flex-direction:column}.qzch b{font-size:16px}.qzch .sub{font-size:12px}
+.qzchs{display:flex;gap:6px;align-items:center;justify-self:end}.qzch .qzbtns{grid-column:1/-1;justify-self:start}
+.qzcol .qzrow.qzr{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:8px 10px}.qzcol .qzr .qzc{grid-column:1}.qzcol .qzr .qzstar{grid-column:2;grid-row:1;justify-self:end}.qzcol .qzr .qzbtns{grid-column:2;grid-row:2;justify-self:end}
+.qzcol .qzplay{width:32px;height:28px;font-size:13px}
+.qzcol .qzgrp>summary{padding-left:6px}.qzcol .qzrow.sub2{margin-left:8px;grid-template-columns:minmax(0,1fr) auto auto auto;padding:5px 8px}
+.qzcol.empty{opacity:.6}
+.qzpage.wide .qzlay{grid-template-columns:110px minmax(240px,300px) minmax(0,1fr)}
+@media (max-width:700px){.qzcols{grid-template-columns:1fr}.qzbar{flex-wrap:wrap}}
+@media (prefers-color-scheme:dark){.qzcol{background:rgba(42,41,37,.6)}}
+/* 練習：平板橫式改成「上面商品一排、下面三欄撐滿」 */
+.qzpage.wide .qzlay{grid-template-columns:1fr}
+.qzpage.wide .qzcats{flex-direction:row;position:static;flex-wrap:wrap}.qzpage.wide .qzcat{gap:6px}
+.qzpage.wide .qzlist{flex-direction:row;overflow-x:auto;align-items:stretch;padding-bottom:4px}
+.qzpage.wide .qzlist>*{flex:none;width:250px}
+.qzpage.wide .qzlist>.qzsort{width:auto;flex-direction:column;align-items:stretch;justify-content:center;margin:0}
+.qzpage.wide .qzpane{position:static;max-height:none;overflow:visible}
