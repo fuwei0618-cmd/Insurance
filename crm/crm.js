@@ -250,9 +250,10 @@ const ICON = {
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  quiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8.5h3M14 14.5h3"/></svg>',
   msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
-const NAV = [['quick', '快查', 'bolt'], ['clients', '客戶', 'user'], ['cases', '案件', 'folder'], ['calls', '服務件', 'phone'], ['refs', '理賠參考', 'book'], ['uw', '核保重點', 'shield'], ['sop', 'SOP', 'list'], ['tpl', '範本', 'msg'], ['gifts', '送禮', 'gift']];
+const NAV = [['quick', '快查', 'bolt'], ['clients', '客戶', 'user'], ['cases', '案件', 'folder'], ['calls', '服務件', 'phone'], ['refs', '理賠參考', 'book'], ['uw', '核保重點', 'shield'], ['quiz', '練習', 'quiz'], ['sop', 'SOP', 'list'], ['tpl', '範本', 'msg'], ['gifts', '送禮', 'gift']];
 const DEFAULT_CATS = ['理賠', '建議書', '新契約', '保全', '保費', '保校', '服務', '其他'];
 const CATS = [...DEFAULT_CATS]; // 可以在 App 裡自己改，存在設定裡
 // 分類分兩層：大類（照公司拜訪事件）› 小類（案件、SOP、範本共用）
@@ -478,6 +479,7 @@ const App = {
     else if (v === 'calls') h += callListHTML() + '<section class="detail split">' + callDetailHTML() + '</section>';
     else if (v === 'refs') h += refListHTML() + '<section class="detail split">' + refDetailHTML() + '</section>';
     else if (v === 'uw') h += '<section class="wide">' + uwHTML() + '</section>';
+    else if (v === 'quiz') h += '<section class="wide">' + quizHTML() + '</section>';
     else if (v === 'sop') h += '<section class="wide">' + notesHTML('sop') + '</section>';
     else if (v === 'quick') h += '<section class="wide">' + quickHTML() + '</section>';
     else if (v === 'tpl') h += '<section class="wide">' + notesHTML('tpl') + '</section>';
@@ -510,7 +512,7 @@ function railHTML() {
   <button class="nav" data-act="lock">鎖定</button></nav>`;
 }
 function tabsHTML() {
-  const t = [NAV[0], NAV[1], NAV[2], ['scan', '掃描', 'scan'], NAV[3], NAV[6], NAV[7], ['more', '更多', 'more']];
+  const nv = (k) => NAV.find((x) => x[0] === k), t = [NAV[0], NAV[1], NAV[2], ['scan', '掃描', 'scan'], NAV[3], nv('sop'), nv('tpl'), ['more', '更多', 'more']];
   const extra = NAV.filter((x) => !t.some((y) => y[0] === x[0])), inExtra = extra.some((x) => x[0] === S.view); // 手機底下放不下的分頁收在「更多」
   return `${S.tabMore ? `<div class="tabmore">${extra.map(([k, l, i]) => `<button class="${S.view === k ? 'on' : ''}" data-nav="${k}">${ICON[i]}${l}</button>`).join('')}</div>` : ''}<nav class="tabs" aria-label="分頁">${t.map(([k, l, i]) => k === 'more' ? `<button class="tab${inExtra || S.tabMore ? ' on' : ''}" data-tabmore="1">${ICON.more}${inExtra && !S.tabMore ? esc(extra.find((x) => x[0] === S.view)[1]) : l}</button>` : k === 'scan' ? `<button class="tab scan" data-act="scan"><span class="c">${ICON.scan}</span>${l}</button>` : `<button class="tab${S.view === k ? ' on' : ''}" data-nav="${k}">${ICON[i]}${l}</button>`).join('')}</nav>`;
 }
@@ -2310,6 +2312,70 @@ function uwBodySVG() { // 人體圖：器官本身可以點，右邊有標籤線
   </svg>
   <div class="uwlegend">${UW_BODY.map(([sys, dept, , , note]) => `<button class="uwlg" data-uwsys="${sys}"><b>${sys}</b> ${esc(note)}<span class="sub">　${esc(dept)}</span></button>`).join('')}<button class="uwlg" data-uwsys="">全部</button></div>`;
 }
+/* ================= 練習：題庫測驗 =================
+   題目不寫在程式裡（程式在公開的 GitHub）：題庫由「匯入題庫」選檔案進來，跟客戶資料一樣加密存在工作手冊 */
+const QZ_N = 10;
+function qzBank() { const b = Vault.get('settings', 'quizbank'); return b && b.sets ? b : { id: 'quizbank', sets: {} }; }
+function qzRec() { const r = Vault.get('settings', 'quizrec'); return r && r.by ? r : { id: 'quizrec', by: {} }; }
+function qzId(q) { let h = 0; for (const ch of q.q) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'q' + (h >>> 0).toString(36); }
+function qzShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function qzImport(obj) { // 接受 {sets:{代碼:{name,qs}}} 或 {代碼:[題目…]}；同一題（題目文字一樣）不重複
+  const b = qzBank(), src = obj && obj.sets ? obj.sets : obj; let add = 0;
+  Object.entries(src || {}).forEach(([code, v]) => {
+    const qs = Array.isArray(v) ? v : v?.qs; if (!Array.isArray(qs)) return;
+    const s = b.sets[code] || (b.sets[code] = { name: '', qs: [] }); if (!Array.isArray(v) && v.name && !s.name) s.name = v.name;
+    const have = new Set(s.qs.map(qzId));
+    qs.forEach((q) => { if (!q || !q.q || !Array.isArray(q.o) || q.a == null) return; const x = { q: String(q.q), o: q.o.map(String), a: +q.a, exp: String(q.exp || '') }; const id = qzId(x); if (have.has(id)) return; have.add(id); s.qs.push(x); add++; });
+  });
+  Vault.put('settings', b); return add;
+}
+function qzStart(code, mode) {
+  const s = qzBank().sets[code]; if (!s || !s.qs.length) return;
+  const r = qzRec().by[code] || {}, wrong = r.wrong || {}, seen = r.seen || {};
+  const all = s.qs.map(qzId), w = qzShuffle(all.filter((id) => wrong[id]));
+  const ids = mode === 'wrong' ? w : [...w, ...qzShuffle(all.filter((id) => !wrong[id] && !seen[id])), ...qzShuffle(all.filter((id) => !wrong[id] && seen[id]))].slice(0, QZ_N);
+  if (!ids.length) { toast('沒有錯題，很棒'); return; }
+  S.qz = { code, mode, ids, i: 0, pick: {} }; App.render(); window.scrollTo(0, 0);
+}
+function qzAnswer(k) {
+  const z = S.qz; if (!z) return; const id = z.ids[z.i]; if (z.pick[id] != null) return;
+  const q = qzBank().sets[z.code].qs.find((x) => qzId(x) === id); z.pick[id] = k;
+  const R = qzRec(), r = R.by[z.code] || (R.by[z.code] = { wrong: {}, seen: {}, hist: [] }); r.wrong = r.wrong || {}; r.seen = r.seen || {}; r.seen[id] = 1;
+  if (k === q.a) { if (r.wrong[id] > 1) r.wrong[id]--; else delete r.wrong[id]; } else r.wrong[id] = (r.wrong[id] || 0) + 1; // 答對一次就少一顆星，錯幾次要對幾次
+  if (Object.keys(z.pick).length === z.ids.length) { r.hist = [...(r.hist || []), { d: localDay(), n: z.ids.length, ok: z.ids.filter((x) => z.pick[x] === qzBank().sets[z.code].qs.find((y) => qzId(y) === x).a).length, mode: z.mode }].slice(-30); }
+  Vault.put('settings', R); App.render(); setTimeout(() => app.querySelector('.qzpage .qzact .pri')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); // 手機：答完自動捲到「下一題」
+}
+function quizHTML() {
+  const B = qzBank(), R = qzRec(), z = S.qz, L = 'ABCD';
+  if (z) {
+    const s = B.sets[z.code], qs = z.ids.map((id) => s.qs.find((x) => qzId(x) === id)).filter(Boolean), done = Object.keys(z.pick).length === z.ids.length;
+    const title = `${esc(z.code)}${s.name ? ' ' + esc(s.name) : ''}${z.mode === 'wrong' ? '・錯題' : ''}`;
+    if (done && z.result) {
+      const ok = qs.filter((q, i) => z.pick[z.ids[i]] === q.a).length, bad = qs.map((q, i) => [q, z.pick[z.ids[i]]]).filter(([q, p]) => p !== q.a);
+      return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzhome">← 題庫</button><b>${title}</b></div>
+       <div class="qzcard qzres"><div class="qzscore"><b>${ok}</b> / ${qs.length}</div><div class="sub">${ok === qs.length ? '全對！' : ok >= qs.length * .8 ? '很穩，剩下幾題再看一次' : '錯的題目已經記下來，下次會優先再考'}</div></div>
+       ${bad.length ? `<h3 class="qzh">要再看的 ${bad.length} 題</h3>${bad.map(([q, p]) => `<div class="qzcard qzrev"><div class="qzq">${esc(q.q)}</div><div class="qzline bad">你選：${p == null ? '—' : L[p] + '. ' + esc(q.o[p])}</div><div class="qzline good">答案：${L[q.a]}. ${esc(q.o[q.a])}</div>${q.exp ? `<div class="qzexp">${esc(q.exp)}</div>` : ''}</div>`).join('')}` : ''}
+       <div class="qzact">${bad.length ? `<button class="btn" data-qzgo="${esc(z.code)}|wrong">再練錯題</button>` : ''}<button class="btn pri" data-qzgo="${esc(z.code)}|">再抽 ${QZ_N} 題</button></div></div>`;
+    }
+    const q = qs[z.i], id = z.ids[z.i], p = z.pick[id], ans = p != null;
+    return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzhome">← 結束</button><b>${title}</b><span class="qzcnt">${z.i + 1} / ${qs.length}</span></div>
+     <div class="qzprog">${qs.map((x, i) => { const pp = z.pick[z.ids[i]]; return `<i class="${pp == null ? (i === z.i ? 'cur' : '') : pp === x.a ? 'ok' : 'ng'}"></i>`; }).join('')}</div>
+     <div class="qzcard"><div class="qzq">${esc(q.q)}</div>
+      <div class="qzopts">${q.o.map((o, k) => `<button class="qzo${ans ? (k === q.a ? ' ok' : k === p ? ' ng' : ' dim') : ''}" data-qzpick="${k}" ${ans ? 'disabled' : ''}><span class="qzk">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      ${ans ? `<div class="qzfb ${p === q.a ? 'ok' : 'ng'}"><b>${p === q.a ? '✓ 答對了' : '✗ 答案是 ' + L[q.a]}</b>${q.exp ? `<div>${esc(q.exp)}</div>` : ''}</div>` : ''}</div>
+     ${ans ? `<div class="qzact"><button class="btn pri" data-act="qznext">${z.i < qs.length - 1 ? '下一題 →' : '看成績'}</button></div>` : ''}</div>`;
+  }
+  const sets = Object.entries(B.sets).filter(([, s]) => s.qs.length).sort((a, b) => a[0].localeCompare(b[0]));
+  return `<div class="qzpage"><div class="colhead"><h1>練習 <span style="display:flex;gap:6px"><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div>
+   <div class="sub qznote">每次抽 ${QZ_N} 題；以前錯過的會先考，答對才移出錯題。題庫只存在工作手冊（加密），不會放到公開網站。</div>
+   ${sets.length ? `<div class="qzsets">${sets.map(([code, s]) => { const r = R.by[code] || {}, nw = Object.keys(r.wrong || {}).length, ns = Object.keys(r.seen || {}).filter((id) => s.qs.some((x) => qzId(x) === id)).length, last = (r.hist || []).slice(-1)[0];
+      return `<div class="qzset"><div class="qzst"><b>${esc(code)}</b><input class="qzname" data-qzname="${esc(code)}" value="${esc(s.name || '')}" placeholder="商品名稱"></div>
+       <div class="qzmeter"><i style="width:${Math.round(ns / s.qs.length * 100)}%"></i></div>
+       <div class="sub">${s.qs.length} 題・做過 ${ns}${nw ? `・<b class="qzbad">錯題 ${nw}</b>` : ''}${last ? `・上次 ${last.ok}/${last.n}（${last.d.slice(5).replace('-', '/')}）` : ''}</div>
+       <div class="qzact"><button class="btn pri" data-qzgo="${esc(code)}|">開始 ${Math.min(QZ_N, s.qs.length)} 題</button>${nw ? `<button class="btn" data-qzgo="${esc(code)}|wrong">只練錯題</button>` : ''}</div></div>`; }).join('')}</div>`
+    : `<div class="empty">還沒有題庫。按右上「匯入題庫」，選題庫檔案（.json）。</div>`}
+   <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
+}
 function uwHTML() {
   const sec = (t, body, sub = '') => `<div class="sec uwsec"><h2>${t}${sub ? ` <span class="sub">${sub}</span>` : ''}</h2>${body}</div>`;
   return `<div class="uwpage"><div class="uwhead"><h1>核保重點 <span class="pill">草稿</span></h1><div class="note">只在工作手冊，不放公開網站。核保結果<b>一律以公司審核為準</b>；對客戶不說「放寬承保」、「可以除外」，只說「送公司評估」。</div></div>
@@ -2820,7 +2886,12 @@ app.addEventListener('click', async (e) => {
     if (imgs.length) { b.disabled = true; await addNoteImages(n, imgs); }
     App.render(); toast('已新增'); return;
   }
+  if (d.qzgo) { const [c, m] = d.qzgo.split('|'); qzStart(c, m); return; }
+  if (d.qzpick != null) { qzAnswer(+d.qzpick); return; }
   switch (d.act) {
+    case 'qzhome': S.qz = null; App.render(); break;
+    case 'qznext': { const z = S.qz; if (!z) break; if (z.i < z.ids.length - 1) z.i++; else z.result = true; App.render(); window.scrollTo(0, 0); break; }
+    case 'qzimp': { const f = $('qzFile'); if (f) { f.value = ''; f.click(); } break; }
     case 'newclient': { const n = Vault.put('clients', { name: '', docs: [] }); S.csel = n.id; S.q = ''; S.showDetail = true; S.showIds = false; S.view = 'clients'; App.render(); setTimeout(() => $('cf_name')?.focus(), 50); break; }
     case 'cscan': scanForClient(ccl); break;
     case 'toggleids': S.showIds = !S.showIds; App.render(); break;
@@ -3032,6 +3103,8 @@ app.addEventListener('change', (e) => { // 送禮表格：直接改數量、分�
   if (ds.gdone) { const g = Vault.get('gifts', ds.gdone); if (!g) return; g.status = e.target.checked ? '已送' : '預備'; g.doneDate = e.target.checked ? localDay() : ''; Vault.put('gifts', g); App.render(); }
 });
 app.addEventListener('toggle', (e) => { if (e.target.classList?.contains('gcymid')) { S.gcyMid = e.target.open; const t = e.target.querySelector('summary .sub'); if (t) t.textContent = S.gcyMid ? '點這裡收起' : '點這裡展開'; } }, true);
+app.addEventListener('change', async (e) => { if (e.target.id !== 'qzFile') return; const file = e.target.files[0]; if (!file) return; try { const n = qzImport(JSON.parse(await file.text())); toast(n ? `匯入 ${n} 題` : '沒有新題目（都已經有了）'); App.render(); } catch (err) { toast('讀不懂這個檔案，要是題庫的 .json'); } }); // 練習：匯入題庫
+app.addEventListener('change', (e) => { const c = e.target.dataset?.qzname; if (c == null) return; const b = qzBank(); if (!b.sets[c]) return; b.sets[c].name = e.target.value.trim(); Vault.put('settings', b); }); // 練習：改商品名稱
 app.addEventListener('change', (e) => { // 送禮：年度週期的表格
   const k = e.target.dataset?.gcyt; if (!k) return; const d = gcyData(), [a, i, j] = k.split('|');
   if (i == null) d[a] = e.target.value.trim(); else d[a][+i][+j] = e.target.value.trim();
