@@ -3586,6 +3586,46 @@ function openGallery(btn, docs, key, rec, coll) {
   const i = list.indexOf(docs[+btn.dataset[key]]);
   openViewer(list[i], false, { list, i, rec, coll });
 }
+/* 掃描文件縮放：兩指縮放、點兩下放大／還原、＋－按鈕、電腦用滾輪＋Ctrl 或拖曳；單擊交給 onTap（沒放大時才用） */
+function zoomable(img, box, onTap) {
+  let s = 1, base = 0, lastT = 0, lastX = 0, lastY = 0, tapTimer = 0, moved = false;
+  img.classList.add('zimg'); box.classList.add('zbox');
+  const bar = document.createElement('div'); bar.className = 'zbar';
+  bar.innerHTML = '<button class="btn" data-z="-1" aria-label="縮小">－</button><button class="btn zpct" data-z="0" aria-label="回到原本大小">100%</button><button class="btn" data-z="1" aria-label="放大">＋</button>';
+  box.appendChild(bar); const pct = bar.querySelector('.zpct');
+  const set = (ns, cx, cy) => {
+    const r = img.getBoundingClientRect(), br = box.getBoundingClientRect(); if (!r.width) return;
+    if (cx == null) { cx = br.left + br.width / 2; cy = br.top + Math.min(br.height, r.bottom - br.top) / 2; }
+    const fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
+    if (s === 1) base = r.width;
+    s = Math.min(6, Math.max(1, ns)); if (s < 1.03) s = 1;
+    if (s === 1) { img.style.width = ''; img.style.maxWidth = ''; box.classList.remove('zoomed'); }
+    else { img.style.maxWidth = 'none'; img.style.width = Math.round(base * s) + 'px'; box.classList.add('zoomed'); }
+    const r2 = img.getBoundingClientRect();
+    box.scrollLeft += r2.left + fx * r2.width - cx; box.scrollTop += r2.top + fy * r2.height - cy;
+    pct.textContent = Math.round(s * 100) + '%';
+  };
+  bar.onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; const k = +b.dataset.z; set(k ? s * (k > 0 ? 1.5 : 1 / 1.5) : 1); };
+  let d0 = 0, s0 = 1;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); s0 = s; moved = true; } }, { passive: true });
+  box.addEventListener('touchmove', (e) => { if (e.touches.length !== 2 || !d0) return; e.preventDefault(); const t = e.touches; set(s0 * dist(t) / d0, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); }, { passive: false });
+  box.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+  box.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); set(s * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); }, { passive: false });
+  let drag = null; // 電腦：放大後按住拖曳移動
+  img.addEventListener('pointerdown', (e) => { moved = false; if (e.pointerType !== 'mouse' || s === 1) return; drag = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; e.preventDefault(); });
+  window.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; box.scrollLeft = drag.l - dx; box.scrollTop = drag.t - dy; });
+  window.addEventListener('pointerup', () => (drag = null));
+  img.addEventListener('dragstart', (e) => e.preventDefault());
+  img.onclick = (e) => {
+    if (moved) { moved = false; return; }
+    const now = Date.now();
+    if (now - lastT < 320 && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40) { clearTimeout(tapTimer); lastT = 0; set(s === 1 ? 2.5 : 1, e.clientX, e.clientY); return; }
+    lastT = now; lastX = e.clientX; lastY = e.clientY;
+    if (onTap && s === 1) { const x = e.clientX, r = img.getBoundingClientRect(); tapTimer = setTimeout(() => s === 1 && onTap(x, r), 320); }
+  };
+  return () => s > 1;
+}
 async function openViewer(d, overEdit, nav) {
   if (nav && (nav.list.length > 1 || nav.masked)) return showGallery(nav);
   const url = await Files.url(d.fileId); if (!url) { toast('檔案讀取失敗，請確認網路'); return; }
@@ -3596,9 +3636,10 @@ async function openViewer(d, overEdit, nav) {
     return;
   }
   const nm = !d.masks && noteMark(d.fileId), vurl = hasMark(nm) ? await noteImgURL(d.fileId) : url, vnote = nm?.note ? `<div class="note" style="white-space:pre-wrap;margin:8px 16px 0">${esc(nm.note)}</div>` : '';
-  if (overEdit) { const v = document.createElement('div'); v.innerHTML = `<div class="ov" style="z-index:30"><div class="ovhead"><h2>${esc(d.name)}</h2><button class="btn pri">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`; v.querySelector('button').onclick = () => v.remove(); document.body.appendChild(v); return; }
+  if (overEdit) { const v = document.createElement('div'); v.innerHTML = `<div class="ov" style="z-index:30"><div class="ovhead"><h2>${esc(d.name)}</h2><button class="btn pri">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`; v.querySelector('button').onclick = () => v.remove(); document.body.appendChild(v); zoomable(v.querySelector('img'), v.querySelector('.ovbody')); return; }
   ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${esc(d.name)}${hasMark(nm) ? '' : '（原圖）'}</h2><button class="btn pri" id="vClose">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="${esc(d.name)}" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`;
   $('vClose').onclick = () => (ov.innerHTML = '');
+  zoomable(ov.querySelector('.ovbody img'), ov.querySelector('.ovbody'));
 }
 
 /* 傳送：文字＋圖片（剪貼簿一次只能放一樣，所以分開複製，或用分享一次傳） */
@@ -3669,8 +3710,8 @@ async function showGallery(nav) {
   if (img) {
     let sx = null, sy = 0;
     img.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
-    img.addEventListener('touchend', (e) => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); go(dx < 0 ? 1 : -1); } });
-    img.onclick = (e) => { const r = img.getBoundingClientRect(); go(e.clientX < r.left + r.width / 3 ? -1 : 1); }; // 點右邊／中間下一張，點左邊三分之一上一張
+    const zoomed = zoomable(img, img.parentElement, (x, r) => go(x < r.left + r.width / 3 ? -1 : 1)); // 沒放大時：點右邊／中間下一張，點左邊三分之一上一張
+    img.addEventListener('touchend', (e) => { if (sx == null || zoomed()) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); go(dx < 0 ? 1 : -1); } });
   }
 }
 document.addEventListener('keydown', (e) => { if (!GV || !ov.querySelector('.gv')) return; if (e.key === 'ArrowRight') $('gvNext')?.click(); else if (e.key === 'ArrowLeft') $('gvPrev')?.click(); else if (e.key === 'Escape') $('vClose')?.click(); });
