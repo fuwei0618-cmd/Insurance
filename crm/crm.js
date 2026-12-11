@@ -3598,9 +3598,10 @@ function zoomable(img, box, onTap) {
     if (cx == null) { cx = br.left + br.width / 2; cy = br.top + Math.min(br.height, r.bottom - br.top) / 2; }
     const fx = (cx - r.left) / r.width, fy = (cy - r.top) / r.height;
     if (s === 1) base = r.width;
-    s = Math.min(6, Math.max(1, ns)); if (s < 1.03) s = 1;
+    const nh = img.naturalHeight / (img.naturalWidth || 1), fitS = Math.min(1, (box.clientHeight - 90) / (base * nh || 1)); // 最小：整頁看得到
+    s = Math.min(6, Math.max(fitS, ns)); if (Math.abs(s - 1) < 0.03) s = 1;
     if (s === 1) { img.style.width = ''; img.style.maxWidth = ''; box.classList.remove('zoomed'); }
-    else { img.style.maxWidth = 'none'; img.style.width = Math.round(base * s) + 'px'; box.classList.add('zoomed'); }
+    else { img.style.maxWidth = 'none'; img.style.width = Math.round(base * s) + 'px'; box.classList.toggle('zoomed', s > 1); }
     const r2 = img.getBoundingClientRect();
     box.scrollLeft += r2.left + fx * r2.width - cx; box.scrollTop += r2.top + fy * r2.height - cy;
     pct.textContent = Math.round(s * 100) + '%';
@@ -3611,6 +3612,7 @@ function zoomable(img, box, onTap) {
   box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); s0 = s; moved = true; } }, { passive: true });
   box.addEventListener('touchmove', (e) => { if (e.touches.length !== 2 || !d0) return; e.preventDefault(); const t = e.touches; set(s0 * dist(t) / d0, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); }, { passive: false });
   box.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((k) => box.addEventListener(k, (e) => e.preventDefault(), { passive: false })); // iPhone：別讓整個畫面跟著放大
   box.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); set(s * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); }, { passive: false });
   let drag = null; // 電腦：放大後按住拖曳移動
   img.addEventListener('pointerdown', (e) => { moved = false; if (e.pointerType !== 'mouse' || s === 1) return; drag = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; e.preventDefault(); });
@@ -3622,7 +3624,7 @@ function zoomable(img, box, onTap) {
     const now = Date.now();
     if (now - lastT < 320 && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40) { clearTimeout(tapTimer); lastT = 0; set(s === 1 ? 2.5 : 1, e.clientX, e.clientY); return; }
     lastT = now; lastX = e.clientX; lastY = e.clientY;
-    if (onTap && s === 1) { const x = e.clientX, r = img.getBoundingClientRect(); tapTimer = setTimeout(() => s === 1 && onTap(x, r), 320); }
+    if (onTap && s <= 1) { const x = e.clientX, r = img.getBoundingClientRect(); tapTimer = setTimeout(() => s <= 1 && onTap(x, r), 320); }
   };
   return () => s > 1;
 }

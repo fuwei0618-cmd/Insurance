@@ -1066,3 +1066,4 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .zbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.45);z-index:6}
 .zbar .btn{min-width:44px;background:rgba(255,255,255,.92);color:#222;border:0;font-size:18px;padding:6px 10px}
 .zbar .zpct{font-size:13px;font-family:var(--f-num);min-width:58px}
+.zbox.zoomed .gvside{display:none}
