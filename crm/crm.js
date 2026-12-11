@@ -2318,7 +2318,10 @@ function uwBodySVG() { // 人體圖：器官本身可以點，右邊有標籤線
 const QZ_TYPES = ['規格', '核保', '賣點', '投保文件', '客戶會問', '契約規定', '保費折減', '給付', '分級定義', '算錢', '理賠手續', '未分類'];
 const QZ_COLS = [['投保前', '見客戶前練'], ['保單有效期間', '服務件前練'], ['出險理賠', '客戶要理賠時練']]; // 像 Vocal 一首歌分三欄：照客戶的時間線往右走
 const QZ_TCOL = { 規格: 0, 核保: 0, 賣點: 0, 投保文件: 0, 客戶會問: 0, 契約規定: 1, 保費折減: 1, 給付: 2, 分級定義: 2, 算錢: 2, 理賠手續: 2, 未分類: 0 };
-const QZ_CATS = ['醫療', '防癌', '重大傷病', '長照', '意外', '壽險', '儲蓄', '投資型'];
+const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中層', '重疾・癌症', '#C0662B'], ['low', '底層', '醫療・意外', '#3E7CB1'], ['life', '壽險', '身故・傳承', '#2F7D5B'], ['save', '儲蓄・投資型', '還本・理財', '#8A6A3A'], ['none', '未分類', '按 ✎ 選金三角層', '#8A8A8A']]; // 國泰保障金三角，由上往下：頂層、中層、底層；旁邊壽險、儲蓄投資
+const QZ_SUB = [['長照', 'top', '頂層・長照（失能）'], ['重疾', 'mid', '中層・重疾（重大傷病）'], ['癌症', 'mid', '中層・癌症'], ['實支', 'low', '底層・實支'], ['日額手術', 'low', '底層・日額、手術'], ['意外', 'low', '底層・意外'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄'], ['投資型', 'save', '投資型']];
+const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照' };
+function qzLayer(s) { const k = QZ_ALIAS[s?.cat] || s?.cat, x = QZ_SUB.find((y) => y[0] === k), b = x ? x[1] : 'none', B2 = QZ_BANDS.find((y) => y[0] === b); return { k: x ? k : '', b, n: x ? x[2] : '未分類', c: B2[3] }; }
 const QZ_PURP = [['全部', '全部混合'], ['背數字', '背數字'], ['懂定義', '懂定義'], ['會應用', '會應用'], ['能回答', '能回答']];
 const QZ_PHINT = { 全部: '', 背數字: '年齡、年期、%、天數：早會前快速複習', 懂定義: '分級、名詞、條款怎麼定義', 會應用: '算錢、核保、情境題', 能回答: '客戶會問的問題' };
 function qzBank() { const b = Vault.get('settings', 'quizbank'); return b && b.sets ? b : { id: 'quizbank', sets: {} }; }
@@ -2341,7 +2344,7 @@ const qzT = (q) => (QZ_TYPES.includes(q.t) ? q.t : '未分類'), qzC = (q) => ([
 function qzAll() { const B = qzBank(), out = []; Object.entries(B.sets).forEach(([code, s]) => s.qs.forEach((q, i) => out.push({ code, i, id: qzId(q), q }))); return out; }
 function qzScope(key) { // all｜cat:防癌｜set:DQB｜col:DQB:0（欄）｜ct:DQB:0:規格（欄裡的題型）｜cg:DQB:0:規格:1（每 5 題一組）
   const A = qzAll(), [k, a, b, c, d] = key.split(':');
-  if (k === 'all') return A; if (k === 'cat') return A.filter((x) => (qzBank().sets[x.code].cat || '') === a); if (k === 'set') return A.filter((x) => x.code === a);
+  if (k === 'all') return A; if (k === 'band') return A.filter((x) => qzLayer(qzBank().sets[x.code]).b === a); if (k === 'set') return A.filter((x) => x.code === a);
   const C = A.filter((x) => x.code === a && qzC(x.q) === +b); if (k === 'col') return C;
   const T = C.filter((x) => qzT(x.q) === c); return k === 'cg' ? T.slice(+d * 5, +d * 5 + 5) : T;
 }
@@ -2401,38 +2404,34 @@ function quizHTML() {
      <div class="scroll"><table class="qzrep"><tr><th>商品</th><th>全部</th>${QZ_COLS.map(([c]) => `<th>${c}</th>`).join('')}</tr>
      ${sets.map(([code, s]) => `<tr><td><b>${esc(code)}</b> ${esc(s.name || '')}</td>${cell('set:' + code, code + ' ' + (s.name || ''))}${QZ_COLS.map(([c], ci) => cell(`col:${code}:${ci}`, `${code} ${c}`)).join('')}</tr>`).join('')}</table></div></div>`;
   }
-  if (S.qzCode && B.sets[S.qzCode] && !W) return qzProdHTML(S.qzCode, false, PG, contHTML);
-  return qzListHTML(sets, PG, contHTML, W);
+  if (S.qzCode && B.sets[S.qzCode]) return qzProdHTML(S.qzCode, PG, contHTML);
+  return qzListHTML(sets, PG, contHTML);
 }
-function qzProdHTML(code, pane, PG, contHTML) { // 單一商品：像 Vocal 一首歌分三欄（投保前／保單有效期間／出險理賠），欄裡一列一列是題型
-  const B = qzBank(), s = B.sets[code], nm = code + (s.name ? ' ' + s.name : ''), whole = qzStat(qzFilt(qzScope('set:' + code)));
+function qzProdHTML(code, PG, contHTML) { // 商品測驗頁：像 Vocal 一首歌分三欄（投保前／保單有效期間／出險理賠），欄裡一列一列是題型，題型下面是每 5 題一小組
+  const B = qzBank(), s = B.sets[code], nm = code + (s.name ? ' ' + s.name : ''), whole = qzStat(qzFilt(qzScope('set:' + code))), lay = qzLayer(s);
   const col = (ci) => {
-    const [cn, hint] = QZ_COLS[ci], CL = qzScope(`col:${code}:${ci}`); if (!CL.length) return `<div class="qzcol empty"><div class="qzch"><b>${cn}</b><span class="sub">還沒有題目</span></div></div>`;
-    const cs = qzStat(qzFilt(CL)), rows = QZ_TYPES.map((t) => [t, qzScope(`ct:${code}:${ci}:${t}`)]).filter(([, L2]) => L2.length);
-    return `<div class="qzcol c${ci}"><div class="qzch"><div><b>${cn}</b><span class="sub">${hint}</span></div><div class="qzchs"><span class="qzc">${cs.n} 題</span>${qzPct(cs)}</div><span class="qzbtns">${qzRowBtns(`col:${code}:${ci}`, nm + ' ' + cn)}</span></div>
-     ${rows.map(([t, L2]) => { const st = qzStat(qzFilt(L2)), g = Math.ceil(L2.length / 5), ok = code + ci + t;
-       return `<div class="qzrow qzr"><span class="qzn">${t}</span><span class="qzc">${st.n}${st.n !== L2.length ? '/' + L2.length : ''} 題${st.done ? '・做過 ' + st.done : ''}</span>${qzPct(st)}<span class="qzbtns">${qzRowBtns(`ct:${code}:${ci}:${t}`, nm + ' ' + t)}</span></div>
-       ${g > 1 ? `<details class="qzgrp"${S.qzOpen?.[ok] ? ' open' : ''} data-qzopen="${esc(ok)}"><summary>${g} 小組，每 5 題</summary>${[...Array(g)].map((_, k) => { const gs = qzStat(qzFilt(qzScope(`cg:${code}:${ci}:${t}:${k}`))); return `<div class="qzrow sub2"><span class="qzn">第 ${k + 1} 組</span><span class="qzc">${k * 5 + 1}–${Math.min(L2.length, k * 5 + 5)}</span>${qzPct(gs)}<span class="qzbtns">${qzRowBtns(`cg:${code}:${ci}:${t}:${k}`, `${nm} ${t} 第 ${k + 1} 組`)}</span></div>`; }).join('')}</details>` : ''}`; }).join('')}</div>`;
+    const [cn, hint] = QZ_COLS[ci], CL = qzScope(`col:${code}:${ci}`), cs = qzStat(qzFilt(CL));
+    const rows = QZ_TYPES.map((t) => [t, qzScope(`ct:${code}:${ci}:${t}`)]).filter(([, L2]) => L2.length);
+    return `<section class="qzcol c${ci}"><header><div><b>${cn}</b><small>${hint}</small></div><span class="qzm">${cs.n} 題 ${qzPct(cs)}</span>${CL.length ? qzRowBtns(`col:${code}:${ci}`, nm + ' ' + cn) : ''}</header>
+     ${rows.length ? rows.map(([t, L2]) => { const st = qzStat(qzFilt(L2)), g = Math.ceil(L2.length / 5);
+       return `<div class="qzr"><span class="qzn">${t}</span><span class="qzm">${st.n}${st.n !== L2.length ? '/' + L2.length : ''} 題 ${qzPct(st)}</span>${qzRowBtns(`ct:${code}:${ci}:${t}`, nm + ' ' + t)}
+        ${g > 1 ? `<div class="qzgs">${[...Array(g)].map((_, k) => { const gs = qzStat(qzFilt(qzScope(`cg:${code}:${ci}:${t}:${k}`))); return `<button class="qzgc${gs.done ? '' : ' new'}" data-qzrun="cg:${esc(code)}:${ci}:${t}:${k}|0|${esc(`${nm} ${t} 第 ${k + 1} 組`)}" title="第 ${k + 1} 組，照順序">${k * 5 + 1}–${Math.min(L2.length, k * 5 + 5)}<i>${gs.done ? gs.star + '%' : '▶'}</i></button>`; }).join('')}</div>` : ''}</div>`; }).join('') : '<div class="qzr none">還沒有題目</div>'}</section>`;
   };
-  return `${pane ? '<div class="qzpane">' : PG}<div class="qzbar">${pane ? '' : '<button class="btn" data-act="qzback">← 商品清單</button>'}<b>${esc(nm)}</b><span class="qzc">${whole.n} 題</span>${qzPct(whole)}<span class="qzbtns"><button class="btn sm pri" data-qzrun="set:${esc(code)}|0|${esc(nm)}">▶ 個別測驗</button><button class="btn sm" data-qzrun="set:${esc(code)}|1|${esc(nm)}">🔀 個別隨機</button><button class="btn sm" data-act="qzmetatog" title="商品資料">✎</button></span></div>
-   ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>險種<select data-qzmeta="cat"><option value="">未分類</option>${QZ_CATS.map((c) => `<option${s.cat === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
-   ${pane ? '' : contHTML + qzTopHTML()}
+  return `${PG}<div class="qzph2"><button class="btn" data-act="qzback">← 總覽</button><div class="qzt"><b>${esc(nm)}</b><span class="qzlp" style="--lc:${lay.c}">${esc(lay.n)}${s.term ? '・' + esc(s.term) : ''}</span></div><span class="qzm">${whole.n} 題 ${qzPct(whole)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="set:${esc(code)}|0|${esc(nm)}">▶ 個別測驗</button><button class="btn sm" data-qzrun="set:${esc(code)}|1|${esc(nm)}">🔀 個別隨機</button><button class="btn sm" data-act="qzmetatog" title="商品資料">✎</button></span></div>
+   ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>金三角<select data-qzmeta="cat"><option value="">未分類</option>${QZ_SUB.map(([k, , n]) => `<option value="${k}"${lay.k === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
+   ${contHTML}<div class="qztools">${qzTopHTML()}</div>
    <div class="qzcols">${[0, 1, 2].map(col).join('')}</div></div>`;
 }
-function qzListHTML(sets, PG, contHTML, W) { // 商品清單：左邊險種分類，上面排序；平板橫式右邊直接看選到的商品
-  const cats = ['全部', ...QZ_CATS.filter((c) => sets.some(([, s]) => s.cat === c)), ...(sets.some(([, s]) => !QZ_CATS.includes(s.cat)) ? ['未分類'] : [])];
-  if (!cats.includes(S.qzCat)) S.qzCat = '全部';
-  const inCat = sets.filter(([, s]) => S.qzCat === '全部' || (S.qzCat === '未分類' ? !QZ_CATS.includes(s.cat) : s.cat === S.qzCat));
+function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金三角排，一頁看完；點商品進測驗頁
   const st = (code) => qzStat(qzFilt(qzScope('set:' + code)));
-  const sorted = inCat.slice().sort((a, b) => S.qzSort === 'fee' ? (+a[1].fee || 1e12) - (+b[1].fee || 1e12) : S.qzSort === 'weak' ? st(a[0]).star - st(b[0]).star : ((a[1].term === '終身') - (b[1].term === '終身')) || a[0].localeCompare(b[0]));
-  const scopeKey = S.qzCat === '全部' ? 'all' : 'cat:' + S.qzCat, scopeName = S.qzCat === '全部' ? '總' : S.qzCat + '類全部', tot = qzStat(qzFilt(S.qzCat === '全部' ? qzAll() : inCat.flatMap(([c]) => qzScope('set:' + c))));
-  if (W && !sorted.some(([c]) => c === S.qzCode)) S.qzCode = sorted[0]?.[0] || null;
-  return `${PG}<div class="colhead"><h1>練習 <span style="display:flex;gap:6px"><button class="btn" data-act="qzrep">📊 成績單</button><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div>
-   ${W ? `<div class="qztopw"><div>${qzTopHTML()}</div>${contHTML}</div>` : contHTML + qzTopHTML()}
-   <div class="qzlay"><div class="qzcats">${cats.map((c) => `<button class="qzcat${S.qzCat === c ? ' on' : ''}" data-qzcat="${c}">${c}<span>${c === '全部' ? sets.length : c === '未分類' ? sets.filter(([, s]) => !QZ_CATS.includes(s.cat)).length : sets.filter(([, s]) => s.cat === c).length}</span></button>`).join('')}</div>
-    <div class="qzlist"><div class="qzrow qzwhole"><span class="qzn">${scopeName}測驗</span><span class="qzc">${tot.n} 題</span>${qzPct(tot)}<span class="qzbtns"><button class="btn sm pri" data-qzrun="${scopeKey}|0|${scopeName}測驗">▶ ${scopeName}測驗</button><button class="btn sm" data-qzrun="${scopeKey}|1|${scopeName}隨機">🔀 ${scopeName}隨機</button></span></div>
-     <div class="seg2 qzsort"><span class="sub">排序</span>${[['term', '定期／終身'], ['fee', '保費 低→高'], ['weak', '答對率 弱→強']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</div>
-     ${sorted.map(([code, s]) => { const t = st(code); return `<div class="qzrow qzprod${W && S.qzCode === code ? ' sel' : ''}" data-qzopenset="${esc(code)}"><span class="qzn"><b>${esc(code)}</b> ${esc(s.name || '')}${s.term ? `<span class="pill">${esc(s.term)}</span>` : ''}</span><span class="qzc">做過 ${t.done}/${t.n}${t.wrong ? `・<b class="qzbad">錯 ${t.wrong}</b>` : ''}</span>${qzPct(t)}<span class="qzbtns">${qzRowBtns('set:' + code, code + (s.name ? ' ' + s.name : ''))}<span class="qzgo">›</span></span></div>`; }).join('') || '<div class="empty">這一類還沒有商品。</div>'}</div>${W ? (S.qzCode ? qzProdHTML(S.qzCode, true) : '<div class="qzpane"></div>') : ''}</div>
+  const sorter = (a, b) => S.qzSort === 'fee' ? (+a[1].fee || 1e12) - (+b[1].fee || 1e12) : S.qzSort === 'weak' ? st(a[0]).star - st(b[0]).star : ((a[1].term === '終身') - (b[1].term === '終身')) || a[0].localeCompare(b[0]);
+  const tile = ([code, s]) => { const t = st(code), all = qzScope('set:' + code).length; return `<div class="qztile" role="button" tabindex="0" data-qzopenset="${esc(code)}"><div class="qztt"><b>${esc(code)}</b>${s.term ? `<small>${esc(s.term)}</small>` : ''}</div><div class="qztn">${esc(s.name || '')}</div><div class="qzbarx"><i style="width:${all ? Math.round(qzStat(qzScope('set:' + code)).done / all * 100) : 0}%"></i></div><div class="qztm">${qzPct(t)}<span>${t.wrong ? `<b class="qzbad">錯 ${t.wrong}</b>` : `${all} 題`}</span></div></div>`; };
+  const band = (bk, cls) => { const [, n, sub, c] = QZ_BANDS.find((x) => x[0] === bk), list = sets.filter(([, s]) => qzLayer(s).b === bk).sort(sorter), BL = qzFilt(qzScope('band:' + bk)), bs = qzStat(BL);
+    return `<section class="qzband ${cls}" style="--lc:${c}"><header><div><b>${n}</b><small>${sub}</small></div>${list.length ? `<span class="qzm">${bs.n} 題 ${qzPct(bs)}</span>${qzRowBtns('band:' + bk, n + '全部')}` : ''}</header><div class="qztiles">${list.length ? list.map(tile).join('') : '<span class="qzemp">還沒有商品</span>'}</div></section>`; };
+  const tot = qzStat(qzFilt(qzAll())), none = sets.filter(([, s]) => qzLayer(s).b === 'none');
+  return `${PG}<div class="qzhd"><h1>練習</h1><span class="qzm">${sets.length} 張商品・${tot.n} 題 ${qzPct(tot)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="all|0|總測驗">▶ 總測驗</button><button class="btn sm" data-qzrun="all|1|總隨機">🔀 總隨機</button><button class="btn sm" data-act="qzrep">📊 成績單</button><button class="btn sm" data-act="qzimp">匯入題庫</button></span></div>
+   ${contHTML}<div class="qztools">${qzTopHTML()}<span class="seg2 qzsort">${[['term', '定期／終身'], ['fee', '保費'], ['weak', '最弱優先']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</span></div>
+   <div class="qztri"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzsb">${band('life', '')}${band('save', '')}${none.length ? band('none', '') : ''}</div></div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
 }
 function uwHTML() {
@@ -2789,7 +2788,7 @@ function drawThumbs() {
 function newCase(cat) { const c = saveCase({ date: localDay(), client: '', title: '', cat, status: '進行中', items: [], causeType: '', causeDetail: '', diag: '', next: '', cost: '', ratio: '', payout: '', notes: '', docs: [], isRef: false }); S.sel = c.id; S.showDetail = true; return c; }
 function armConfirm(b, label) { if (b.dataset.confirm) return true; b.dataset.confirm = 1; b.textContent = label; setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; App.render(); } }, 4000); return false; }
 app.addEventListener('click', async (e) => {
-  { const qp = e.target.closest('[data-qzopenset]'); if (qp && !e.target.closest('button')) { S.qzCode = qp.dataset.qzopenset; App.render(); window.scrollTo(0, 0); return; } }
+  { const qp = e.target.closest('[data-qzopenset]'); if (qp && (!e.target.closest('button') || e.target.closest('button') === qp)) { S.qzCode = qp.dataset.qzopenset; App.render(); window.scrollTo(0, 0); return; } }
   { const km = e.target.closest('.kmenu button'); if (km) km.closest('details')?.removeAttribute('open'); } // 選單按完就收起來，不擋畫面
   { const gp = e.target.closest('[data-gcyev]'); if (gp) { gcyToEvent(gp.dataset.gcyev); return; } const gc = e.target.closest('[data-gcyc]'); if (gc) { gcyEdit(gc.dataset.gcyc); return; } }
   const rview = e.target.closest('[data-refview]'); // 理賠參考：點圖片看遮罩版，可以左右翻
