@@ -1067,3 +1067,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .zbar .btn{min-width:44px;background:rgba(255,255,255,.92);color:#222;border:0;font-size:18px;padding:6px 10px}
 .zbar .zpct{font-size:13px;font-family:var(--f-num);min-width:58px}
 .zbox.zoomed .gvside{display:none}
+.gcypocket{grid-column:1/-1}.gcypocket h3 .linkbtn{margin-left:auto}
+.gcypocket .gcyt th:nth-child(1){width:20%}.gcypocket .gcyt th:nth-child(2){width:20%}.gcypocket .gcyt th:nth-child(3){width:10%}

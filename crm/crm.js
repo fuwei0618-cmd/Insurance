@@ -1426,8 +1426,10 @@ const GCY_SEED = { id: 'gcycle', year: 2027,
   vendors: [['彩豐', '掛軸年曆、月曆', ''], ['達標', '桌曆、筆記本', ''], ['國泰公版', '筆記本', ''], ['同事團訂（廠商待查）', '筆記本，5 本以上可印名字', '']],
   vnote: '全部 8/31 前訂完、10/15 前到貨',
   tiers: [['A 小心意', '100 以內', '生活圈：狗友、鄰居店家', '年曆、春聯、小包餅乾'], ['B 一般', '100–300', '一般客戶、親友', '小盆花、護手霜、粽子、小月餅盒'], ['C 重要', '300–600', '長期往來、會轉介紹的人', '精緻禮盒、文旦、蛋黃酥'], ['D 特別', '600 以上', '極少數、特別感謝', '看情況']],
-  tnote: '禮物是平常的問候，不跟投保綁在一起（不說「買就送」）。' };
-function gcyData() { const r = Vault.get('settings', 'gcycle'); return r && r.rows ? r : JSON.parse(JSON.stringify(GCY_SEED)); }
+  tnote: '禮物是平常的問候，不跟投保綁在一起（不說「買就送」）。',
+  pocket: [['聖誕髮箍', '小朋友、同事、店家', '12 月', '結緣用，便宜又有氣氛，當場戴上最好玩'], ['獨立包裝小零食', '小朋友', '全年', '小包餅乾、軟糖；給之前先問爸媽能不能吃'], ['貼紙、小文具', '國小小朋友', '全年', '不怕過敏，最安全'], ['小包茶包、咖啡', '大人、長輩', '全年', '輕、不佔空間'], ['護手霜小條', '女性長輩', '秋冬', '天冷最實用']],
+  pnote: '包包裡常備 3 份；出門前看一眼，用掉就補' };
+function gcyData() { const r = Vault.get('settings', 'gcycle'); if (!(r && r.rows)) return JSON.parse(JSON.stringify(GCY_SEED)); if (!r.pocket) { r.pocket = JSON.parse(JSON.stringify(GCY_SEED.pocket)); r.pnote = GCY_SEED.pnote; } return r; }
 function gcySave(d) { Vault.put('settings', { ...d, id: 'gcycle' }); }
 function gcycleHTML() {
   const d = gcyData(), nowM = new Date().getMonth() + 1, M = [...Array(12)].map((_, i) => i + 1);
@@ -1439,7 +1441,8 @@ function gcycleHTML() {
   <div class="gcywrap"><div class="gcygrid"><div class="gcyh"></div>${M.map((m) => `<div class="gcyh${m === nowM ? ' now' : ''}">${m} 月</div>`).join('')}
    ${d.rows.map((r) => `<div class="gcyn">${esc(r.name)}</div>${M.map((m) => cell(r, m)).join('')}`).join('')}</div></div>
   <div class="gcybot"><div><h3>年曆・贈品廠商 <span class="sub"><input data-gcyt="vnote" value="${esc(d.vnote || '')}"></span></h3>${tbl('vendors', ['廠商', '品項', '備註'], d.vendors)}</div>
-   <div><h3>伴手禮價格分級</h3>${tbl('tiers', ['等級', '價格', '給誰', '例子'], d.tiers)}<div class="sub gcynote">⚠ <input data-gcyt="tnote" value="${esc(d.tnote || '')}"></div></div></div>`;
+   <div><h3>伴手禮價格分級</h3>${tbl('tiers', ['等級', '價格', '給誰', '例子'], d.tiers)}<div class="sub gcynote">⚠ <input data-gcyt="tnote" value="${esc(d.tnote || '')}"></div></div>
+   <div class="gcypocket"><h3>🎒 隨身小禮物 <span class="sub"><input data-gcyt="pnote" value="${esc(d.pnote || '')}"></span><button class="linkbtn" data-act="gcypadd">＋ 加一列</button></h3>${tbl('pocket', ['品項', '給誰', '季節', '備註'], d.pocket)}</div></div>`;
 }
 function gcyEdit(key) {
   const d = gcyData(), [rk, m] = key.split('|'), r = d.rows.find((x) => x.k === rk); if (!r) return;
@@ -2832,6 +2835,7 @@ app.addEventListener('click', async (e) => {
     case 'kedit': S.kedit = !S.kedit; App.render(); break;
     case 'rgaddcol': ringCol(''); break;
     case 'gcyon': S.gcycle = true; App.render(); break;
+    case 'gcypadd': { const d = gcyData(); d.pocket.push(['', '', '', '']); gcySave(d); App.render(); setTimeout(() => app.querySelector(`[data-gcyt="pocket|${d.pocket.length - 1}|0"]`)?.focus(), 30); break; }
     case 'gcyoff': S.gcycle = false; App.render(); break;
     case 'railtog': S.railMini = !S.railMini; try { localStorage.setItem('crm-railmini', S.railMini ? '1' : '0'); } catch (e) { } App.render(); break;
     case 'korder': openCallOrderImport(); break;
@@ -3029,7 +3033,9 @@ app.addEventListener('change', (e) => { // 送禮表格：直接改數量、分�
 });
 app.addEventListener('change', (e) => { // 送禮：年度週期的表格
   const k = e.target.dataset?.gcyt; if (!k) return; const d = gcyData(), [a, i, j] = k.split('|');
-  if (i == null) d[a] = e.target.value.trim(); else d[a][+i][+j] = e.target.value.trim(); gcySave(d);
+  if (i == null) d[a] = e.target.value.trim(); else d[a][+i][+j] = e.target.value.trim();
+  if (a === 'pocket' && d.pocket[+i].every((v) => !v)) { d.pocket.splice(+i, 1); gcySave(d); App.render(); return; } // 整列清空＝刪掉這列
+  gcySave(d);
 });
 app.addEventListener('change', (e) => { // 送禮：品項和活動名稱
   const gi = e.target.dataset?.gitem; if (gi) { const ev = Vault.get('gevents', S.gev); const it = ev?.items.find((x) => x.id === gi); if (!it) return; const f = e.target.dataset.gf; it[f] = f === 'qty' ? Math.max(0, parseInt(e.target.value, 10) || 0) : e.target.value.trim(); Vault.put('gevents', ev); App.render(); return; }
