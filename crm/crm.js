@@ -2333,6 +2333,8 @@ function qzImport(obj) { // 接受 {sets:{代碼:{name,cat,term,qs}}} 或 {代�
   });
   Vault.put('settings', b); return add;
 }
+const QZ_MQ = matchMedia('(min-width:1000px) and (orientation:landscape)'), qzWide = () => QZ_MQ.matches; // 平板橫式：清單和商品並排、作答題目左說明右
+QZ_MQ.addEventListener?.('change', () => { if (S.view === 'quiz') App.render(); });
 const qzT = (q) => (QZ_TYPES.includes(q.t) ? q.t : '未分類');
 function qzAll() { const B = qzBank(), out = []; Object.entries(B.sets).forEach(([code, s]) => s.qs.forEach((q, i) => out.push({ code, i, id: qzId(q), q }))); return out; }
 function qzScope(key) { // all｜cat:防癌｜set:DQB｜type:DQB:分級定義｜grp:DQB:分級定義:0
@@ -2366,59 +2368,66 @@ function qzTopHTML() { // 卷（練習目的）＋ 全部題目／只考錯題
    <div class="seg2 qzwseg"><button class="btn sm${S.qzW ? '' : ' pri'}" data-qzw="0">全部題目</button><button class="btn sm${S.qzW ? ' pri' : ''}" data-qzw="1">只考錯題（${wn}）</button></div>`;
 }
 function quizHTML() {
-  const B = qzBank(), R = qzRec(), z = S.qz, L = 'ABCD';
+  const B = qzBank(), R = qzRec(), z = S.qz, L = 'ABCD', W = qzWide(), PG = `<div class="qzpage${W ? ' wide' : ''}">`;
   if (z && z.done) { // 這一回的成績單
     const items = z.ids.map((k) => [k, qzGetQ(k)]).filter(([, q]) => q), ok = items.filter(([k, q]) => z.pick[k] === q.a).length, bad = items.filter(([k, q]) => z.pick[k] !== q.a);
     const byT = {}; items.forEach(([k, q]) => { const t = qzT(q), o = byT[t] || (byT[t] = [0, 0]); o[1]++; if (z.pick[k] === q.a) o[0]++; });
-    return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzhome">← ${z.back ? '回商品' : '回題庫'}</button><b>${esc(z.title)}</b></div>
-     <div class="qzcard qzres"><div class="qzscore"><b>${ok}</b> / ${items.length}</div><div class="sub">${ok === items.length ? '全對！' : '錯的題目記下來了，「只考錯題」會先考它們'}</div>
-      <div class="qzbyt">${QZ_TYPES.filter((t) => byT[t]).map((t) => `<span><b>${t}</b> ${byT[t][0]}/${byT[t][1]}</span>`).join('')}</div></div>
-     ${bad.length ? `<h3 class="qzh">要再看的 ${bad.length} 題</h3>${bad.map(([k, q]) => { const p = z.pick[k]; return `<div class="qzcard qzrev"><div class="qzq">${esc(q.q)}</div><div class="qzline bad">你選：${p == null ? '沒作答' : L[p] + '. ' + esc(q.o[p])}</div><div class="qzline good">答案：${L[q.a]}. ${esc(q.o[q.a])}</div>${q.exp ? `<div class="qzexp">${esc(q.exp)}</div>` : ''}</div>`; }).join('')}<div class="qznav"><button class="btn pri" data-act="qzredo">再練這幾題</button></div>` : ''}</div>`;
+    return `${PG}<div class="qzbar"><button class="btn" data-act="qzhome">← ${z.back ? '回商品' : '回題庫'}</button><b>${esc(z.title)}</b></div>
+     <div class="qzresw"><div class="qzcard qzres"><div class="qzscore"><b>${ok}</b> / ${items.length}</div><div class="sub">${ok === items.length ? '全對！' : '錯的題目記下來了，「只考錯題」會先考它們'}</div>
+      <div class="qzbyt">${QZ_TYPES.filter((t) => byT[t]).map((t) => `<span><b>${t}</b> ${byT[t][0]}/${byT[t][1]}</span>`).join('')}</div>${bad.length ? '<div class="qznav qzc2"><button class="btn pri" data-act="qzredo">再練這幾題</button></div>' : ''}</div>
+     <div class="qzbadl">${bad.length ? `<h3 class="qzh">要再看的 ${bad.length} 題</h3>${bad.map(([k, q]) => { const p = z.pick[k]; return `<div class="qzcard qzrev"><div class="qzq">${esc(q.q)}</div><div class="qzline bad">你選：${p == null ? '沒作答' : L[p] + '. ' + esc(q.o[p])}</div><div class="qzline good">答案：${L[q.a]}. ${esc(q.o[q.a])}</div>${q.exp ? `<div class="qzexp">${esc(q.exp)}</div>` : ''}</div>`; }).join('')}` : '<div class="qzcard qzres"><b>這一回全對 🎉</b></div>'}</div></div></div>`;
   }
   if (z) {
     const key = z.ids[z.i], q = qzGetQ(key), p = z.pick[key], ans = p != null;
     if (!q) { S.qz = null; return quizHTML(); }
-    return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzhome">← 結束</button><b>${esc(z.title)}</b><span class="qzcnt">${z.i + 1} / ${z.ids.length}</span></div>
+    return `${PG}<div class="qzbar"><button class="btn" data-act="qzhome">← 結束</button><b>${esc(z.title)}</b><span class="qzcnt">${z.i + 1} / ${z.ids.length}</span></div>
      <div class="qzprog">${z.ids.map((k, i) => { const pp = z.pick[k], qq = pp != null && qzGetQ(k); return `<i class="${pp == null ? (i === z.i ? 'cur' : '') : pp === qq.a ? 'ok' : 'ng'}${i === z.i ? ' at' : ''}"></i>`; }).join('')}</div>
-     <div class="qzcard"><div class="qztag">${qzT(q)}${q.p ? '・' + esc(q.p) : ''}</div><div class="qzq">${esc(q.q)}</div>
+     <div class="qzsplit"><div class="qzcard"><div class="qztag">${qzT(q)}${q.p ? '・' + esc(q.p) : ''}</div><div class="qzq">${esc(q.q)}</div>
       <div class="qzopts">${q.o.map((o, k) => `<button class="qzo${ans ? (k === q.a ? ' ok' : k === p ? ' ng' : ' dim') : ''}" data-qzpick="${k}" ${ans ? 'disabled' : ''}><span class="qzk">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>
-      ${ans ? `<div class="qzfb ${p === q.a ? 'ok' : 'ng'}"><b>${p === q.a ? '✓ 答對了' : '✗ 答案是 ' + L[q.a]}</b>${q.exp ? `<div>${esc(q.exp)}</div>` : ''}</div>` : ''}</div>
-     <div class="qznav"><button class="btn" data-qzmv="-1" ${z.i ? '' : 'disabled'}>← 上一題</button><button class="btn${ans ? ' pri' : ''}" data-qzmv="1">${z.i < z.ids.length - 1 ? '下一題 →' : '看成績'}</button></div></div>`;
+</div>
+     <div class="qzside">${ans ? `<div class="qzfb ${p === q.a ? 'ok' : 'ng'}"><b>${p === q.a ? '✓ 答對了' : '✗ 答案是 ' + L[q.a]}</b>${q.exp ? `<div>${esc(q.exp)}</div>` : ''}</div>` : W ? '<div class="qzwait">選一個答案，這裡會顯示對錯和說明</div>' : ''}
+     <div class="qznav"><button class="btn" data-qzmv="-1" ${z.i ? '' : 'disabled'}>← 上一題</button><button class="btn${ans ? ' pri' : ''}" data-qzmv="1">${z.i < z.ids.length - 1 ? '下一題 →' : '看成績'}</button></div></div></div></div>`;
   }
   const sets = Object.entries(B.sets).filter(([, s]) => s.qs.length);
-  if (!sets.length) return `<div class="qzpage"><div class="colhead"><h1>練習 <span><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div><div class="empty">還沒有題庫。按右上「匯入題庫」，選題庫檔案（.json）。</div><input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
+  if (!sets.length) return `${PG}<div class="colhead"><h1>練習 <span><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div><div class="empty">還沒有題庫。按右上「匯入題庫」，選題庫檔案（.json）。</div><input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
   const cont = R.cur && R.cur.ids?.length && !R.cur.done ? R.cur : null;
   const contHTML = cont ? `<button class="qzcont" data-act="qzcont"><span class="sub">繼續測驗</span><b>${esc(cont.title)}</b><span>第 ${cont.i + 1} / ${cont.ids.length} 題 ▶</span></button>` : '';
   if (S.qzRep) { // 總成績單：每張商品 × 每個題型
     const used = QZ_TYPES.filter((t) => qzAll().some((x) => qzT(x.q) === t));
-    return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzrepoff">← 題庫</button><b>成績單</b></div><div class="sub qzph">⭐ ＝ 最近一次答對的比例；顏色越淡越弱，點格子直接練</div>
+    return `${PG}<div class="qzbar"><button class="btn" data-act="qzrepoff">← 題庫</button><b>成績單</b></div><div class="sub qzph">⭐ ＝ 最近一次答對的比例；顏色越淡越弱，點格子直接練</div>
      <div class="scroll"><table class="qzrep"><tr><th>商品</th><th>全部</th>${used.map((t) => `<th>${t}</th>`).join('')}</tr>
      ${sets.map(([code, s]) => { const all = qzStat(qzScope('set:' + code)); return `<tr><td><b>${esc(code)}</b> ${esc(s.name || '')}</td><td>${all.done ? all.star + '%' : '—'}</td>${used.map((t) => { const L2 = qzScope(`type:${code}:${t}`); if (!L2.length) return '<td></td>'; const st = qzStat(L2); return `<td><button class="qzcell" style="--a:${st.done ? st.star : 0}" data-qzrun="type:${esc(code)}:${t}|0|${esc(code + ' ' + t)}">${st.done ? st.star + '%' : '—'}</button></td>`; }).join('')}</tr>`; }).join('')}</table></div></div>`;
   }
-  if (S.qzCode && B.sets[S.qzCode]) { // 單一商品：題型一列一列
-    const code = S.qzCode, s = B.sets[code], nm = code + (s.name ? ' ' + s.name : ''), whole = qzStat(qzFilt(qzScope('set:' + code)));
+  if (S.qzCode && B.sets[S.qzCode] && !W) return qzProdHTML(S.qzCode, false, PG, contHTML);
+  return qzListHTML(sets, PG, contHTML, W);
+}
+function qzProdHTML(code, pane, PG, contHTML) { // 單一商品：題型一列一列（平板橫式時放在清單右邊）
+  { const B = qzBank();
+    const s = B.sets[code], nm = code + (s.name ? ' ' + s.name : ''), whole = qzStat(qzFilt(qzScope('set:' + code)));
     const rows = QZ_TYPES.map((t) => [t, qzScope(`type:${code}:${t}`)]).filter(([, L2]) => L2.length);
-    return `<div class="qzpage"><div class="qzbar"><button class="btn" data-act="qzback">← 商品清單</button><b>${esc(nm)}</b><button class="btn sm" data-act="qzmetatog">✎ 商品資料</button></div>
+    return `${pane ? '<div class="qzpane">' : PG}<div class="qzbar">${pane ? '' : '<button class="btn" data-act="qzback">← 商品清單</button>'}<b>${esc(nm)}</b><button class="btn sm" data-act="qzmetatog">✎ 商品資料</button></div>
      ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>險種<select data-qzmeta="cat"><option value="">未分類</option>${QZ_CATS.map((c) => `<option${s.cat === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
-     ${contHTML}${qzTopHTML()}
+     ${pane ? '' : contHTML + qzTopHTML()}
      <div class="qztable"><div class="qzrow qzwhole"><span class="qzn">整份</span><span class="qzc">${whole.n} 題</span>${qzPct(whole)}<span class="qzbtns"><button class="btn sm pri" data-qzrun="set:${esc(code)}|0|${esc(nm)}">▶ 個別測驗</button><button class="btn sm" data-qzrun="set:${esc(code)}|1|${esc(nm)}">🔀 個別隨機</button></span></div>
      ${rows.map(([t, L2], ix) => { const st = qzStat(qzFilt(L2)), g = Math.ceil(L2.length / 5);
         return `<div class="qzrow"><span class="qzn"><i>${ix + 1}</i>${t}</span><span class="qzc">${st.n}${st.n !== L2.length ? '/' + L2.length : ''} 題・做過 ${st.done}</span>${qzPct(st)}<span class="qzbtns">${qzRowBtns(`type:${code}:${t}`, nm + ' ' + t)}</span></div>
         ${g > 1 ? `<details class="qzgrp"${S.qzOpen?.[code + t] ? ' open' : ''} data-qzopen="${esc(code + t)}"><summary>分成 ${g} 小組（每 5 題）</summary>${[...Array(g)].map((_, k) => { const GL = qzFilt(qzScope(`grp:${code}:${t}:${k}`)), gs = qzStat(GL); return `<div class="qzrow sub2"><span class="qzn">第 ${k + 1} 組</span><span class="qzc">${k * 5 + 1}–${Math.min(L2.length, k * 5 + 5)}</span>${qzPct(gs)}<span class="qzbtns">${qzRowBtns(`grp:${code}:${t}:${k}`, `${nm} ${t} 第 ${k + 1} 組`)}</span></div>`; }).join('')}</details>` : ''}`; }).join('')}</div></div>`;
   }
-  // 商品清單：左邊險種分類，上面排序
+}
+function qzListHTML(sets, PG, contHTML, W) { // 商品清單：左邊險種分類，上面排序；平板橫式右邊直接看選到的商品
   const cats = ['全部', ...QZ_CATS.filter((c) => sets.some(([, s]) => s.cat === c)), ...(sets.some(([, s]) => !QZ_CATS.includes(s.cat)) ? ['未分類'] : [])];
   if (!cats.includes(S.qzCat)) S.qzCat = '全部';
   const inCat = sets.filter(([, s]) => S.qzCat === '全部' || (S.qzCat === '未分類' ? !QZ_CATS.includes(s.cat) : s.cat === S.qzCat));
   const st = (code) => qzStat(qzFilt(qzScope('set:' + code)));
   const sorted = inCat.slice().sort((a, b) => S.qzSort === 'fee' ? (+a[1].fee || 1e12) - (+b[1].fee || 1e12) : S.qzSort === 'weak' ? st(a[0]).star - st(b[0]).star : ((a[1].term === '終身') - (b[1].term === '終身')) || a[0].localeCompare(b[0]));
   const scopeKey = S.qzCat === '全部' ? 'all' : 'cat:' + S.qzCat, scopeName = S.qzCat === '全部' ? '總' : S.qzCat + '類全部', tot = qzStat(qzFilt(S.qzCat === '全部' ? qzAll() : inCat.flatMap(([c]) => qzScope('set:' + c))));
-  return `<div class="qzpage"><div class="colhead"><h1>練習 <span style="display:flex;gap:6px"><button class="btn" data-act="qzrep">📊 成績單</button><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div>
-   ${contHTML}${qzTopHTML()}
+  if (W && !sorted.some(([c]) => c === S.qzCode)) S.qzCode = sorted[0]?.[0] || null;
+  return `${PG}<div class="colhead"><h1>練習 <span style="display:flex;gap:6px"><button class="btn" data-act="qzrep">📊 成績單</button><button class="btn" data-act="qzimp">匯入題庫</button></span></h1></div>
+   ${W ? `<div class="qztopw"><div>${qzTopHTML()}</div>${contHTML}</div>` : contHTML + qzTopHTML()}
    <div class="qzlay"><div class="qzcats">${cats.map((c) => `<button class="qzcat${S.qzCat === c ? ' on' : ''}" data-qzcat="${c}">${c}<span>${c === '全部' ? sets.length : c === '未分類' ? sets.filter(([, s]) => !QZ_CATS.includes(s.cat)).length : sets.filter(([, s]) => s.cat === c).length}</span></button>`).join('')}</div>
     <div class="qzlist"><div class="qzrow qzwhole"><span class="qzn">${scopeName}測驗</span><span class="qzc">${tot.n} 題</span>${qzPct(tot)}<span class="qzbtns"><button class="btn sm pri" data-qzrun="${scopeKey}|0|${scopeName}測驗">▶ ${scopeName}測驗</button><button class="btn sm" data-qzrun="${scopeKey}|1|${scopeName}隨機">🔀 ${scopeName}隨機</button></span></div>
      <div class="seg2 qzsort"><span class="sub">排序</span>${[['term', '定期／終身'], ['fee', '保費 低→高'], ['weak', '答對率 弱→強']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</div>
-     ${sorted.map(([code, s]) => { const t = st(code); return `<div class="qzrow qzprod" data-qzopenset="${esc(code)}"><span class="qzn"><b>${esc(code)}</b> ${esc(s.name || '')}${s.term ? `<span class="pill">${esc(s.term)}</span>` : ''}</span><span class="qzc">做過 ${t.done}/${t.n}${t.wrong ? `・<b class="qzbad">錯 ${t.wrong}</b>` : ''}</span>${qzPct(t)}<span class="qzbtns">${qzRowBtns('set:' + code, code + (s.name ? ' ' + s.name : ''))}<span class="qzgo">›</span></span></div>`; }).join('') || '<div class="empty">這一類還沒有商品。</div>'}</div></div>
+     ${sorted.map(([code, s]) => { const t = st(code); return `<div class="qzrow qzprod${W && S.qzCode === code ? ' sel' : ''}" data-qzopenset="${esc(code)}"><span class="qzn"><b>${esc(code)}</b> ${esc(s.name || '')}${s.term ? `<span class="pill">${esc(s.term)}</span>` : ''}</span><span class="qzc">做過 ${t.done}/${t.n}${t.wrong ? `・<b class="qzbad">錯 ${t.wrong}</b>` : ''}</span>${qzPct(t)}<span class="qzbtns">${qzRowBtns('set:' + code, code + (s.name ? ' ' + s.name : ''))}<span class="qzgo">›</span></span></div>`; }).join('') || '<div class="empty">這一類還沒有商品。</div>'}</div>${W ? (S.qzCode ? qzProdHTML(S.qzCode, true) : '<div class="qzpane"></div>') : ''}</div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
 }
 function uwHTML() {
