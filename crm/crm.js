@@ -1440,9 +1440,9 @@ function gcycleHTML() {
   <div class="gcyhead"><b>📅 ${d.year} 年度週期</b><span class="sub">點格子改內容；點節日建成送禮活動（綠色＝已建）</span></div>
   <div class="gcywrap"><div class="gcygrid"><div class="gcyh"></div>${M.map((m) => `<div class="gcyh${m === nowM ? ' now' : ''}">${m} 月</div>`).join('')}
    ${d.rows.map((r) => `<div class="gcyn">${esc(r.name)}</div>${M.map((m) => cell(r, m)).join('')}`).join('')}</div></div>
-  <div class="gcybot"><div><h3>年曆・贈品廠商 <span class="sub"><input data-gcyt="vnote" value="${esc(d.vnote || '')}"></span></h3>${tbl('vendors', ['廠商', '品項', '備註'], d.vendors)}</div>
-   <div><h3>伴手禮價格分級</h3>${tbl('tiers', ['等級', '價格', '給誰', '例子'], d.tiers)}<div class="sub gcynote">⚠ <input data-gcyt="tnote" value="${esc(d.tnote || '')}"></div></div>
-   <div class="gcypocket"><h3>🎒 隨身小禮物 <span class="sub"><input data-gcyt="pnote" value="${esc(d.pnote || '')}"></span><button class="linkbtn" data-act="gcypadd">＋ 加一列</button></h3>${tbl('pocket', ['品項', '給誰', '季節', '備註'], d.pocket)}</div></div>`;
+  <details class="gcymid"${S.gcyMid ? ' open' : ''}><summary>年曆・贈品廠商、伴手禮價格分級 <span class="sub">${S.gcyMid ? '點這裡收起' : '點這裡展開'}</span></summary><div class="gcybot"><div><h3>年曆・贈品廠商 <span class="sub"><input data-gcyt="vnote" value="${esc(d.vnote || '')}"></span></h3>${tbl('vendors', ['廠商', '品項', '備註'], d.vendors)}</div>
+   <div><h3>伴手禮價格分級</h3>${tbl('tiers', ['等級', '價格', '給誰', '例子'], d.tiers)}<div class="sub gcynote">⚠ <input data-gcyt="tnote" value="${esc(d.tnote || '')}"></div></div></div></details>
+   <div class="gcybot"><div class="gcypocket"><h3>🎒 隨身小禮物 <span class="sub"><input data-gcyt="pnote" value="${esc(d.pnote || '')}"></span><button class="linkbtn" data-act="gcypadd">＋ 加一列</button></h3>${tbl('pocket', ['品項', '給誰', '季節', '備註'], d.pocket)}</div></div>`;
 }
 function gcyEdit(key) {
   const d = gcyData(), [rk, m] = key.split('|'), r = d.rows.find((x) => x.k === rk); if (!r) return;
@@ -3031,6 +3031,7 @@ app.addEventListener('change', (e) => { // 送禮表格：直接改數量、分�
   }
   if (ds.gdone) { const g = Vault.get('gifts', ds.gdone); if (!g) return; g.status = e.target.checked ? '已送' : '預備'; g.doneDate = e.target.checked ? localDay() : ''; Vault.put('gifts', g); App.render(); }
 });
+app.addEventListener('toggle', (e) => { if (e.target.classList?.contains('gcymid')) { S.gcyMid = e.target.open; const t = e.target.querySelector('summary .sub'); if (t) t.textContent = S.gcyMid ? '點這裡收起' : '點這裡展開'; } }, true);
 app.addEventListener('change', (e) => { // 送禮：年度週期的表格
   const k = e.target.dataset?.gcyt; if (!k) return; const d = gcyData(), [a, i, j] = k.split('|');
   if (i == null) d[a] = e.target.value.trim(); else d[a][+i][+j] = e.target.value.trim();
