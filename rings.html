@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3EADF">
+<title>Cathay 年輪</title>
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+/* 12/12：Cathay 年輪，格式照維納斯年輪（Entry/venus/rings.html）：列＝事情（level＝五級第幾級），欄＝月份，格子＝狀態＋短字＋細節（star＝上總年輪），最下面一列「這個時候的我」存在 mood。倉庫是公開的：種子資料不寫客戶名字和金額 */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#F3EADF;color:#3A2A24;font-family:"PingFang TC","Noto Sans TC",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+.pg{padding:calc(env(safe-area-inset-top) + 10px) 12px 14px;max-width:1500px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.back{border:1px solid #E6D6C4;background:#FFFBF6;color:#3A2A24;border-radius:999px;padding:5px 12px;font-size:13px;text-decoration:none}
+.in-frame .back{display:none}
+.top h1{margin:0;font:700 22px "Songti TC","Noto Serif TC",serif;letter-spacing:.06em}
+.leg{display:flex;gap:5px}.leg span{font-size:11.5px;border-radius:999px;padding:2px 10px}
+.hint{font-size:11.5px;color:#9A8670}
+.sp{flex:1}
+.lk{font-size:12.5px;color:#8E2B2B;font-weight:600;text-decoration:none;border:1px solid #EBD3C0;background:#FFF4E8;border-radius:999px;padding:4px 11px}
+.wrap{overflow-x:auto;background:#FFFBF6;border-radius:14px;padding:6px;box-shadow:0 3px 12px rgba(60,40,20,.06)}
+.grid{display:grid;grid-template-columns:minmax(104px,.9fr) repeat(var(--n),minmax(84px,1fr));gap:3px 4px;min-width:calc(110px + var(--n)*88px)}
+.h{border:0;background:none;padding:3px 2px;text-align:center;font-size:12px;color:#8A6E4B;border-radius:8px}
+.h b{color:#3A2A24}.h.now{background:#3A2A24;color:#E8CFA0}.h.now b{color:#FFFBF6}
+.g{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#8A6E4B;padding:5px 4px 1px;border-top:1px solid #EFE3D3}
+.g button{border:1px dashed #D8C3AC;background:none;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;padding:0;color:#A0907F}
+.n{border:0;background:#FFFBF6;text-align:left;font-size:13px;font-weight:600;padding:2px 5px;position:sticky;left:0;z-index:1;display:flex;align-items:center}
+.c{position:relative;border:0;border-radius:7px;min-height:30px;padding:2px 4px;font-size:12px;font-weight:600;line-height:1.25;text-align:center}
+.c.now{outline:2px solid #3A2A24;outline-offset:-2px}
+.c i{position:absolute;top:3px;right:4px;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+.c u{position:absolute;top:0;left:3px;font-size:10px;text-decoration:none;color:#B8862B}
+.n em{font-style:normal;font-size:10.5px;font-weight:700;color:#8A6E4B;background:#F3EADF;border-radius:999px;padding:0 6px;margin-left:5px;flex:none}
+.lvp{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.lvp button{border:1px solid #E6D6C4;background:#fff;border-radius:9px;padding:6px 2px;font-size:12.5px;line-height:1.25}.lvp button b{display:block;font-size:15px}.lvp button.sel{background:#3A2A24;color:#fff;border-color:#3A2A24}
+.stc{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#3A2A24;flex-direction:row!important}.stc input{width:18px;height:18px}
+.s-done{background:#DDE8D6;color:#3E5432}.s-doing{background:#F2E8CC;color:#7A5B14}.s-stuck{background:#F3DCD7;color:#9A3A2E}.s-todo{background:#ECEBE6;color:#6B6D63;box-shadow:inset 0 0 0 1px #E0DBD2}.s-empty{background:transparent;border:1px dashed #E6DACB}
+.mood{background:#F4ECF6;color:#6A4A78;font-weight:500;font-size:11.5px}.mood:empty{background:transparent;border:1px dashed #E6DACB}
+.src{font-size:11px;color:#A0907F;margin-top:6px}
+#pp{position:fixed;inset:0;background:rgba(40,30,20,.38);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}#pp[hidden]{display:none}
+.ppb{background:#FFFBF6;border-radius:16px;width:100%;max-width:440px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.ppb b.t{font:700 18px "Songti TC",serif}
+.ppb label{font-size:12.5px;color:#8A6E4B;display:flex;flex-direction:column;gap:3px}
+.ppb input,.ppb textarea{font:inherit;font-size:15px;border:1px solid #E6D6C4;border-radius:9px;padding:7px 10px;background:#fff;color:#3A2A24}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pick .c{min-height:36px;font-size:13px}.pick .c.sel{outline:2.5px solid #3A2A24;outline-offset:-2.5px}
+.ppa{display:flex;gap:8px;justify-content:flex-end}.ppa button{border:1px solid #E6D6C4;background:#fff;border-radius:999px;padding:6px 16px}.ppa .ok{background:#3A2A24;color:#fff;border-color:#3A2A24}.ppa .del{margin-right:auto;color:#B5546F;border-color:#F0D4DC}
+</style></head><body>
+<div class="pg">
+  <div class="top">
+    <a class="back" href="./">←</a><h1>Cathay 年輪</h1>
+    <div class="leg"><span class="s-done">完成</span><span class="s-doing">進行中</span><span class="s-stuck">卡住</span><span class="s-todo">還沒開始</span></div>
+    <span class="hint">點格子改；有小點＝有細節；★＝上總年輪；名字旁的數字＝五級第幾級</span><span class="sp"></span>
+    <a class="lk" href="crm/">工作手冊 ›</a><a class="lk" href="https://fuwei0618-cmd.github.io/Entry/ladder/">我的五級 ›</a>
+  </div>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+  <div class="src">一開始的內容是從工作手冊的年輪搬過來的；之後改在這裡就好，會跟保險手冊一起同步到 OneDrive。</div>
+</div>
+<script>
+const K="origina.cathay.rings.v1",$=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LV=[[1,"身體"],[2,"錢"],[3,"共鳴"],[4,"享受人生"],[5,"歸屬"]],lvOf=r=>r.level||2;
+const ST={done:["完成","s-done"],doing:["進行中","s-doing"],stuck:["卡住","s-stuck"],todo:["還沒開始","s-todo"]};
+const SEED={"v": 1, "cols": [{"k": "c0102", "l": "1–2 月", "from": "2026-01-01", "to": "2026-02-28"}, {"k": "c03", "l": "3 月", "from": "2026-03-01", "to": "2026-03-31"}, {"k": "c0405", "l": "4–5 月", "from": "2026-04-01", "to": "2026-05-31"}, {"k": "c06", "l": "6 月", "from": "2026-06-01", "to": "2026-06-30"}, {"k": "c0708", "l": "7–8 月", "from": "2026-07-01", "to": "2026-08-31"}, {"k": "c09", "l": "9 月", "from": "2026-09-01", "to": "2026-09-30"}, {"k": "c10", "l": "10 月", "from": "2026-10-01", "to": "2026-10-31"}, {"k": "c11", "l": "11 月", "from": "2026-11-01", "to": "2026-11-30"}, {"k": "c12", "l": "12 月", "from": "2026-12-01", "to": "2026-12-31"}, {"k": "h1", "l": "2027 上半年", "from": "2027-01-01", "to": "2027-06-30"}, {"k": "h2", "l": "2027 下半年", "from": "2027-07-01", "to": "2027-12-31"}], "groups": [{"id": "g1", "icon": "🛠", "name": "工具", "rows": [{"id": "r1", "name": "工作手冊", "level": 2}, {"id": "r2", "name": "保險手冊", "level": 2}, {"id": "r3", "name": "萬用小抄", "level": 2}, {"id": "r4", "name": "步驟圖", "level": 2}, {"id": "p1", "name": "自己的 DM", "level": 2}]}, {"id": "g2", "icon": "🤝", "name": "經營", "rows": [{"id": "r5", "name": "服務件、未訪件", "level": 2}, {"id": "r6", "name": "親友", "level": 2}, {"id": "r7", "name": "年曆 50 份", "level": 2}, {"id": "r8", "name": "哥哥的人脈", "level": 2}]}, {"id": "g3", "icon": "📚", "name": "學習", "rows": [{"id": "r9", "name": "商品研究", "level": 2}, {"id": "r10", "name": "早會學習", "level": 2}, {"id": "r11", "name": "工具書", "level": 2}, {"id": "r12", "name": "核保重點", "level": 2}]}, {"id": "gp", "icon": "🎤", "name": "活動・曝光", "rows": [{"id": "p2", "name": "Podcast", "level": 3}, {"id": "p3", "name": "年度活動", "level": 3}]}], "cells": {"r1|c10": {"s": "done", "t": "上線", "d": "掃描文件、理賠參考、客戶資料、SOP", "star": true}, "r1|c11": {"s": "done", "t": "掃描升級", "d": "連續拍、去陰影、原圖重裁；送禮表；新契約準備清單"}, "r1|c12": {"s": "done", "t": "電訪問卷", "d": "服務件總表、聊天地圖、下次聯絡提醒、活動邀約、未訪件確認；辦理紀錄加拜訪、新契約步驟；範本可附 PDF"}, "r1|h1": {"s": "doing", "t": "加早會筆記", "d": "早會筆記、商品測驗"}, "r2|c10": {"s": "done", "t": "專題頁", "d": "三章專題頁上線"}, "r2|h1": {"s": "doing", "t": "加商品頁", "d": "收進早會學到的、樂康愛等商品頁"}, "r3|c12": {"s": "doing", "t": "再微調", "d": "A4、A7 雙面小抄"}, "r4|c12": {"s": "done", "t": "做了三張", "d": "App 拜訪確認、官網變更扣款帳戶、官網保單恢復效力"}, "p1|c0405": {"s": "done", "t": "自己做 DM", "d": "自己做給客戶看的 DM（月份可以再改）"}, "r5|c06": {"s": "done", "t": "開始寄信函", "d": "6 月開始寄服務件信函"}, "r5|c0708": {"s": "doing", "t": "持續寄信", "d": ""}, "r5|c09": {"s": "doing", "t": "持續寄信", "d": ""}, "r5|c10": {"s": "doing", "t": "拿到名單", "d": "200 多位服務件名單"}, "r5|c11": {"s": "doing", "t": "開始打", "d": "電訪流程、問卷、聊天地圖邊打邊改"}, "r5|c12": {"s": "done", "t": "第一次約到", "d": "12/1：名單 282，打過 36、接通 16、加 LINE 53、見面 2。12/6 第一次約到未訪件。", "star": true}, "r5|h1": {"s": "doing", "t": "健檢→建議書", "d": "保單校正 → 保單健檢 → 建議書"}, "r6|c12": {"s": "done", "t": "第一次開口", "d": "搭單位的受益人問卷親訪，第一次主動跟親友談保險", "star": true}, "r6|h1": {"s": "doing", "t": "帶到建議書", "d": ""}, "r7|c12": {"s": "doing", "t": "盡力送", "d": "親友、哥哥附近的小吃店、鄰居商家"}, "r8|c12": {"s": "doing", "t": "送年曆", "d": "請哥哥幫忙送給附近的小吃店，送得很順利"}, "r8|h1": {"s": "todo", "t": "老闆需求", "d": "產險、團險、頭家壓箱保"}, "r9|c10": {"s": "doing", "t": "起草題庫", "d": "QA 和考題"}, "r9|c12": {"s": "stuck", "t": "答不出來", "d": "客戶問定期防癌險樂康愛，回答得支支吾吾"}, "r9|h1": {"s": "doing", "t": "測驗開始", "d": "像 Vocal App 的測驗，樂康愛第一張"}, "r9|h2": {"s": "todo", "t": "開口有底氣", "d": ""}, "r10|c11": {"s": "doing", "t": "核保簡報", "d": "下半年核保簡報筆記，放在核保重點草稿"}, "r10|c12": {"s": "doing", "t": "想格式", "d": "一句重點 → 怎麼跟客戶說 → 適合誰 → 一題測驗 → 收進哪裡"}, "r10|h1": {"s": "todo", "t": "每天記", "d": "公司每日新聞、主管專題、同事舉績分享"}, "r11|c11": {"s": "doing", "t": "開始", "d": "儲蓄・投資：活頁簿＋手冊第四章"}, "r11|c12": {"s": "stuck", "t": "等主管", "d": "等主管決定放哪幾張商品"}, "r12|c11": {"s": "doing", "t": "草稿", "d": ""}, "r12|c12": {"s": "stuck", "t": "等資料", "d": "健康告知書題目、核保案例、常見科別"}, "p2|c0405": {"s": "done", "t": "找同事錄", "d": "很多集是找同事一起錄的（月份可以再改）"}, "p3|c0708": {"s": "done", "t": "趣味競賽", "d": "7、8 月公司年度活動"}, "p3|c10": {"s": "done", "t": "綜藝大賞", "d": "10、11 月公司年度活動"}, "p3|c11": {"s": "done", "t": "綜藝大賞", "d": ""}}, "mood": {"c11": {"t": "有聊天地圖了", "d": "從一剛開始不知道聊甚麼，到現在有聊天地圖。雖然還沒實踐，至少我開始了，也有想法了。"}, "c12": {"t": "延伸信心了", "d": "雖然今天沒有成功見到客戶……但是我已經延伸信心了。\n終於第一次主動跟親友談保險相關的東西。\n他們把年曆掛在家裡，我會很開心的。\n樂康癌回答得支支吾吾，有夠丟臉。\n所以我多了電訪、約訪 App、流程小抄和經驗！開心。"}}};
+let D;try{D=JSON.parse(localStorage.getItem(K)||"null");}catch(e){}
+if(!D||!D.cols)D=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+function draw(){const t=today(),now=(D.cols.find(c=>c.from<=t&&t<=c.to)||{}).k,cols=D.cols;
+  const cell=(rid,c)=>{const x=D.cells[rid+"|"+c.k];const cls=x?(ST[x.s]||ST.todo)[1]:"s-empty";return `<button class="c ${cls}${c.k===now?" now":""}" data-c="${rid}|${c.k}">${x&&x.star?'<u title="上總年輪">★</u>':""}${x?esc(x.t||ST[x.s][0]):""}${x&&x.d?"<i></i>":""}</button>`;};
+  $("grid").style.setProperty("--n",cols.length);
+  $("grid").innerHTML=`<div class="n"></div>`+cols.map(c=>`<div class="h${c.k===now?" now":""}"><b>${esc(c.l)}</b>${c.k===now?" 現在":""}</div>`).join("")+
+   D.groups.map(g=>`<div class="g">${esc(g.icon)} ${esc(g.name)}<button data-add="${g.id}" aria-label="加一列">＋</button></div>`+g.rows.map(r=>`<button class="n" data-r="${g.id}|${r.id}">${esc(r.name)}<em title="五級：第 ${lvOf(r)} 級・${LV[lvOf(r)-1][1]}">${lvOf(r)}</em></button>`+cols.map(c=>cell(r.id,c)).join("")).join("")).join("")+
+   `<div class="g">💬 我</div><div class="n" style="color:#8A6E4B;font-weight:500;font-size:12px">這個時候的我</div>`+cols.map(c=>{const m=(D.mood||{})[c.k];return `<button class="c mood${c.k===now?" now":""}" data-m="${c.k}">${m?"💬 "+esc(m.t):""}</button>`;}).join("");
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>edit(b.dataset.c,false));
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>edit(b.dataset.m,true));
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>row(...b.dataset.r.split("|")));
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>row(b.dataset.add,null));}
+function edit(key,isMood){const x=isMood?((D.mood||{})[key]||{}):(D.cells[key]||{});const [rid,ck]=isMood?["",key]:key.split("|");
+  const r=D.groups.flatMap(g=>g.rows).find(r=>r.id===rid),c=D.cols.find(c=>c.k===ck);let st=x.s||"doing";
+  const o=pop(`${isMood?"💬 這個時候的我":esc(r?r.name:"")}・${esc(c?c.l:"")}`,
+   `${isMood?"":`<div class="pick">${Object.entries(ST).map(([k,[l,cl]])=>`<button class="c ${cl}${st===k?" sel":""}" data-s="${k}">${l}</button>`).join("")}</div>`}
+    <label>${isMood?"一句話（格子裡顯示）":"格子裡的字（兩三個字）"}<input id="et" maxlength="12" value="${esc(x.t||"")}"></label>
+    <label>${isMood?"那時候的心情":"細節：日期、做了什麼、卡在哪"}<textarea id="ed" rows="4">${esc(x.d||"")}</textarea></label>
+    ${isMood?"":`<label class="stc"><input type="checkbox" id="es"${x.star?" checked":""}>★ 上總年輪</label>`}
+    ${(isMood?(D.mood||{})[key]:D.cells[key])?`<div class="ppa" style="justify-content:flex-start"><button class="del" id="ex">清空這格</button></div>`:""}`,
+   o=>{const t=o.querySelector("#et").value.trim(),d=o.querySelector("#ed").value.trim();
+     if(isMood){D.mood=D.mood||{};if(t||d)D.mood[key]={t:t||d.slice(0,8),d};else delete D.mood[key];}else{const c2={s:st,t,d};if(o.querySelector("#es").checked)c2.star=true;D.cells[key]=c2;}save();draw();});
+  o.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st=b.dataset.s;o.querySelectorAll("[data-s]").forEach(y=>y.classList.toggle("sel",y===b));});
+  const ex=o.querySelector("#ex");if(ex)ex.onclick=()=>{if(isMood)delete D.mood[key];else delete D.cells[key];save();o.hidden=true;draw();};}
+function row(gid,rid){const g=D.groups.find(x=>x.id===gid);if(!g)return;const r=rid?g.rows.find(x=>x.id===rid):null;
+  let lv=r?lvOf(r):2;
+  const o=pop(r?"這一列":`在「${esc(g.name)}」加一列`,`<label>名稱<input id="rn" value="${esc(r?r.name:"")}"></label><label>五級第幾級<div class="lvp">${LV.map(([n,l])=>`<button type="button" data-lv="${n}"${n===lv?' class="sel"':""}><b>${n}</b>${l}</button>`).join("")}</div></label>${r?`<div class="ppa" style="justify-content:flex-start"><button class="del" id="rx">刪掉這一列</button></div>`:""}`,
+   o=>{const n=o.querySelector("#rn").value.trim();if(!n)return;if(r){r.name=n;r.level=lv;}else g.rows.push({id:"r"+Date.now().toString(36),name:n,level:lv});save();draw();});
+  o.querySelectorAll("[data-lv]").forEach(b=>b.onclick=e=>{e.preventDefault();lv=+b.dataset.lv;o.querySelectorAll("[data-lv]").forEach(y=>y.classList.toggle("sel",y===b));});
+  const rx=o.querySelector("#rx");if(rx)rx.onclick=()=>{if(!rx.dataset.arm){rx.dataset.arm=1;rx.textContent="再按一次刪掉（格子也會刪）";return;}g.rows=g.rows.filter(x=>x!==r);Object.keys(D.cells).forEach(k=>{if(k.startsWith(r.id+"|"))delete D.cells[k];});save();o.hidden=true;draw();};}
+function pop(t,body,ok){let o=$("pp");if(!o){o=document.createElement("div");o.id="pp";document.body.appendChild(o);}
+  o.innerHTML=`<div class="ppb"><b class="t">${t}</b>${body}<div class="ppa"><button data-x>取消</button><button class="ok" data-ok>好</button></div></div>`;o.hidden=false;
+  o.onclick=e=>{if(e.target===o||e.target.closest("[data-x]")){o.hidden=true;return;}if(e.target.closest("[data-ok]")){ok(o);o.hidden=true;}};
+  const f=o.querySelector("#et,#rn");f&&setTimeout(()=>f.focus(),30);return o;}
+if(window.top!==window.self)document.documentElement.classList.add("in-frame");
+draw();
+</script>
+<!-- 跟保險手冊（old/index.html）同一份 OneDrive 同步：Insurance/data.json。兩邊的 data-keys 要一模一樣，不然會把對方的資料當成被刪掉 -->
+<script src="https://fuwei0618-cmd.github.io/Entry/sync/origina-sync.js" data-app="insurance" data-keys="hotspots,ink:*,origina.cathay.rings.v1" data-pos="br" data-offset="18"></script>
+<script>const PAGE_V="202612122230";(async()=>{try{const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/PAGE_V="(\d+)"/.exec(t);if(m&&m[1]!==PAGE_V&&!sessionStorage.getItem("pv-"+m[1])){sessionStorage.setItem("pv-"+m[1],"1");location.reload();}}catch(e){}})();</script>
+</body></html>
