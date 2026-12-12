@@ -2318,15 +2318,18 @@ function uwBodySVG() { // 人體圖：器官本身可以點，右邊有標籤線
 const QZ_TYPES = ['規格', '核保', '賣點', '投保文件', '客戶會問', '契約規定', '保費折減', '給付', '分級定義', '算錢', '理賠手續', '未分類'];
 const QZ_COLS = [['投保前', '見客戶前練'], ['保單有效期間', '服務件前練'], ['出險理賠', '客戶要理賠時練']]; // 像 Vocal 一首歌分三欄：照客戶的時間線往右走
 const QZ_TCOL = { 規格: 0, 核保: 0, 賣點: 0, 投保文件: 0, 客戶會問: 0, 契約規定: 1, 保費折減: 1, 給付: 2, 分級定義: 2, 算錢: 2, 理賠手續: 2, 未分類: 0 };
-const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中層', '重疾・癌症', '#C0662B'], ['low', '底層', '醫療・意外', '#3E7CB1'], ['life', '壽險', '身故・傳承', '#2F7D5B'], ['save', '儲蓄・投資型', '還本・理財', '#8A6A3A'], ['none', '未分類', '按 ✎ 選金三角層', '#8A8A8A']]; // 國泰保障金三角，由上往下：頂層、中層、底層；旁邊壽險、儲蓄投資
-const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['實支', 'low', '實支實付'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄'], ['投資型', 'save', '投資型']];
-const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照' };
+const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中層', '重疾・癌症', '#C0662B'], ['low', '底層', '醫療・意外', '#3E7CB1'], ['life', '壽險', '身故・傳承', '#2F7D5B'], ['save', '儲蓄壽險', '還本・傳承', '#8A6A3A'], ['inv', '投資型', '變額壽險・年金', '#9A4F7A'], ['none', '未分類', '按 ✎ 選金三角層', '#8A8A8A']]; // 國泰保障金三角，由上往下：頂層、中層、底層；旁邊壽險、儲蓄壽險、投資型
+const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['實支', 'low', '實支實付'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄壽險'], ['投資型', 'inv', '投資型']]; // 底層由左到右：日額、意外、實支;
+const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照', 儲蓄壽險: '儲蓄', 投資: '投資型' };
 const QZ_CATALOG = [ // 商品目錄（公開的商品名稱和代號；題目另外匯入）：[代號, 名稱, 金三角分類, 期間]
-  ['CV4', '新實全心意PLUS', '實支', '定期'], ['WV4', '超實在', '實支', '定期'], ['FG3', '倍愛醫靠 A 型', '實支', '定期'], ['FG4', '倍愛醫靠 B 型', '實支', '定期'],
-  ['B94', '新真大心PLUS', '日額手術', '定期'], ['XB7', '超全方位傷害', '意外', '定期'], ['XJ2', '新金骨力', '意外', '定期'],
-  ['ZCO', '新鍾心滿福', '重疾', '定期'], ['DQ1', 'IN康愛', '癌症', '定期'], ['FMC', '好康愛', '癌症', '定期'], ['MFB', '豪康愛', '癌症', '定期'], ['DPC', '醫護康愛', '癌症', '定期'], ['DQB', '樂康愛', '癌症', '定期'],
+  ['B94', '新真大心PLUS', '日額手術', '一年期'], ['DCC', '樂心安', '日額手術', '定期'],
+  ['XB7', '超全方位傷害', '意外', '定期'], ['XJ2', '新金骨力', '意外', '定期'], ['GI2', '樂享平安', '意外', '定期'],
+  ['CV4', '新實全心意PLUS', '實支', '一年期'], ['WV4', '超實在', '實支', '一年期'], ['FG3', '倍愛醫靠 A 型', '實支', '定期'], ['FG4', '倍愛醫靠 B 型', '實支', '定期'],
+  ['ZCO', '新鍾心滿福', '重疾', '定期'], ['SC2', '樂鍾心', '重疾', '定期'], ['DQ1', 'IN康愛', '癌症', '定期'], ['FMC', '好康愛', '癌症', '定期'], ['MFB', '豪康愛', '癌症', '定期'], ['DPC', '醫護康愛', '癌症', '定期'], ['DQB', '樂康愛', '癌症', '定期'],
   ['VSC', '安心守護 A 型', '長照', '終身'], ['VSD', '安心守護 B 型', '長照', '終身'], ['LCC', '樂齡守護', '長照', '定期'], ['LDALDB', '睛智守護', '特定疾病', '定期'],
-  ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身']];
+  ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'],
+  ['ID6', '鑫超樂享人生變額壽險', '投資型', '終身'], ['LX4', '鑫超樂享人生外幣變額壽險', '投資型', '終身'], ['FBC', '新溢起愛變額萬能壽險', '投資型', '終身'], ['GU6', '鑫超樂享人生變額年金', '投資型', ''], ['ICA', '鑫超樂享人生外幣變額年金', '投資型', '']];
+// 樂順心（DTF／DTG）已停售，不放；銀行保代專屬、網路投保專屬的投資型不能賣，不放
 function qzSets() { // 目錄商品＋匯入的題庫合在一起；題庫裡有填的名稱、分類會蓋過目錄
   const B = qzBank(), out = [], seen = new Set();
   QZ_CATALOG.forEach(([code, name, cat, term]) => { const b = B.sets[code] || {}; seen.add(code); out.push([code, { ...b, name: b.name || name, cat: b.cat || cat, term: b.term || term, qs: b.qs || [] }]); });
@@ -2430,7 +2433,7 @@ function qzProdHTML(code, PG, contHTML) { // 商品測驗頁：像 Vocal 一首�
         ${g > 1 ? `<div class="qzgs">${[...Array(g)].map((_, k) => { const gs = qzStat(qzFilt(qzScope(`cg:${code}:${ci}:${t}:${k}`))); return `<button class="qzgc${gs.done ? '' : ' new'}" data-qzrun="cg:${esc(code)}:${ci}:${t}:${k}|0|${esc(`${nm} ${t} 第 ${k + 1} 組`)}" title="第 ${k + 1} 組，照順序">${k * 5 + 1}–${Math.min(L2.length, k * 5 + 5)}<i>${gs.done ? gs.star + '%' : '▶'}</i></button>`; }).join('')}</div>` : ''}</div>`; }).join('') : '<div class="qzr none">還沒有題目</div>'}</section>`;
   };
   return `${PG}<div class="qzph2"><button class="btn" data-act="qzback">← 總覽</button><div class="qzt"><b>${esc(nm)}</b><span class="qzlp" style="--lc:${lay.c}">${esc(lay.n)}${s.term ? '・' + esc(s.term) : ''}</span></div><span class="qzm">${whole.n} 題 ${qzPct(whole)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="set:${esc(code)}|0|${esc(nm)}">▶ 個別測驗</button><button class="btn sm" data-qzrun="set:${esc(code)}|1|${esc(nm)}">🔀 個別隨機</button><button class="btn sm" data-act="qzmetatog" title="商品資料">✎</button></span></div>
-   ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>金三角<select data-qzmeta="cat"><option value="">未分類</option>${QZ_SUB.map(([k, , n]) => `<option value="${k}"${lay.k === k ? ' selected' : ''}>${QZ_BANDS.find((y) => y[0] === QZ_SUB.find((z) => z[0] === k)[1])[1]}・${n}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
+   ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>金三角<select data-qzmeta="cat"><option value="">未分類</option>${QZ_SUB.map(([k, , n]) => `<option value="${k}"${lay.k === k ? ' selected' : ''}>${QZ_BANDS.find((y) => y[0] === QZ_SUB.find((z) => z[0] === k)[1])[1]}・${n}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '一年期' ? ' selected' : ''}>一年期</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
    ${contHTML}<div class="qztools">${qzTopHTML()}</div>
    <div class="qzcols">${[0, 1, 2].map(col).join('')}</div></div>`;
 }
@@ -2446,7 +2449,7 @@ function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金�
   const tot = qzStat(qzFilt(qzAll())), none = sets.filter(([, s]) => qzLayer(s).b === 'none');
   return `${PG}<div class="qzhd"><h1>練習</h1><span class="qzm">${sets.length} 張商品（${sets.filter(([, s]) => s.qs.length).length} 張有題目）・${tot.n} 題 ${qzPct(tot)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="all|0|總測驗">▶ 總測驗</button><button class="btn sm" data-qzrun="all|1|總隨機">🔀 總隨機</button><button class="btn sm" data-act="qzrep">📊 成績單</button><button class="btn sm" data-act="qzimp">匯入題庫</button></span></div>
    ${contHTML}<div class="qztools">${qzTopHTML()}<span class="seg2 qzsort">${[['term', '定期／終身'], ['fee', '保費'], ['weak', '最弱優先']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</span></div>
-   <div class="qztri"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzsb">${band('life', '')}${band('save', '')}${none.length ? band('none', '') : ''}</div></div>
+   <div class="qztri"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzsb">${band('life', '')}${band('save', '')}${band('inv', '')}${none.length ? band('none', '') : ''}</div></div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
 }
 function uwHTML() {
