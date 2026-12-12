@@ -2319,7 +2319,7 @@ const QZ_TYPES = ['規格', '核保', '賣點', '投保文件', '客戶會問', 
 const QZ_COLS = [['投保前', '見客戶前練'], ['保單有效期間', '服務件前練'], ['出險理賠', '客戶要理賠時練']]; // 像 Vocal 一首歌分三欄：照客戶的時間線往右走
 const QZ_TCOL = { 規格: 0, 核保: 0, 賣點: 0, 投保文件: 0, 客戶會問: 0, 契約規定: 1, 保費折減: 1, 給付: 2, 分級定義: 2, 算錢: 2, 理賠手續: 2, 未分類: 0 };
 const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中層', '重疾・癌症', '#C0662B'], ['low', '底層', '醫療・意外', '#3E7CB1'], ['life', '壽險', '身故・傳承', '#2F7D5B'], ['save', '儲蓄壽險', '還本・傳承', '#8A6A3A'], ['inv', '投資型', '變額壽險・年金', '#9A4F7A'], ['none', '未分類', '按 ✎ 選金三角層', '#8A8A8A']]; // 國泰保障金三角，由上往下：頂層、中層、底層；旁邊壽險、儲蓄壽險、投資型
-const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['實支', 'low', '實支實付'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄壽險'], ['投資型', 'inv', '投資型']]; // 底層由左到右：日額、意外、實支;
+const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['實支', 'low', '實支實付'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄壽險'], ['變額壽險', 'inv', '變額壽險'], ['變額萬能', 'inv', '變額萬能壽險'], ['變額年金', 'inv', '變額年金'], ['投資型', 'inv', '投資型']]; // 底層由左到右：日額、意外、實支;
 const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照', 儲蓄壽險: '儲蓄', 投資: '投資型' };
 const QZ_CATALOG = [ // 商品目錄（公開的商品名稱和代號；題目另外匯入）：[代號, 名稱, 金三角分類, 期間]
   ['B94', '新真大心PLUS', '日額手術', '一年期'], ['DCC', '樂心安', '日額手術', '定期'],
@@ -2328,7 +2328,7 @@ const QZ_CATALOG = [ // 商品目錄（公開的商品名稱和代號；題目�
   ['ZCO', '新鍾心滿福', '重疾', '定期'], ['SC2', '樂鍾心', '重疾', '定期'], ['DQ1', 'IN康愛', '癌症', '定期'], ['FMC', '好康愛', '癌症', '定期'], ['MFB', '豪康愛', '癌症', '定期'], ['DPC', '醫護康愛', '癌症', '定期'], ['DQB', '樂康愛', '癌症', '定期'],
   ['VSC', '安心守護 A 型', '長照', '終身'], ['VSD', '安心守護 B 型', '長照', '終身'], ['LCC', '樂齡守護', '長照', '定期'], ['LDALDB', '睛智守護', '特定疾病', '定期'],
   ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'],
-  ['ID6', '鑫超樂享人生變額壽險', '投資型', '終身'], ['LX4', '鑫超樂享人生外幣變額壽險', '投資型', '終身'], ['FBC', '新溢起愛變額萬能壽險', '投資型', '終身'], ['GU6', '鑫超樂享人生變額年金', '投資型', ''], ['ICA', '鑫超樂享人生外幣變額年金', '投資型', '']];
+  ['ID6', '鑫超樂享人生變額壽險', '變額壽險', '終身'], ['LX4', '鑫超樂享人生外幣變額壽險', '變額壽險', '終身'], ['FBC', '新溢起愛變額萬能壽險', '變額萬能', '終身'], ['GU6', '鑫超樂享人生變額年金', '變額年金', ''], ['ICA', '鑫超樂享人生外幣變額年金', '變額年金', '']];
 // 樂順心（DTF／DTG）已停售，不放；銀行保代專屬、網路投保專屬的投資型不能賣，不放
 function qzSets() { // 目錄商品＋匯入的題庫合在一起；題庫裡有填的名稱、分類會蓋過目錄
   const B = qzBank(), out = [], seen = new Set();
@@ -2574,7 +2574,32 @@ const RING_SEED = {
     '2026-12': { t: '延伸信心了', d: '雖然今天沒有成功見到客戶……但是我已經延伸信心了。\n終於第一次主動跟親友談保險相關的東西。\n他們把年曆掛在家裡，我會很開心的。\n樂康癌回答得支支吾吾，有夠丟臉。\n所以我多了電訪、約訪 App、流程小抄和經驗！開心。' },
   },
 };
-function ringData() { const r = Vault.get('settings', 'rings'); return r && r.cols ? r : { id: 'rings', ...JSON.parse(JSON.stringify(RING_SEED)) }; }
+const RING_ADD2 = { // 往前補：10 月以前跟國泰有關的事（只補沒有的欄、列、格子，不蓋掉自己改過的）
+  cols: [{ k: 'pre6', l: '6 月前', from: '2026-01-01', to: '2026-05-31' }, { k: '2026-06', l: '6 月', from: '2026-06-01', to: '2026-06-30' }, { k: '2026-0708', l: '7–8 月', from: '2026-07-01', to: '2026-08-31' }, { k: '2026-09', l: '9 月', from: '2026-09-01', to: '2026-09-30' }],
+  rows: [['g1', { id: 'p1', name: '自己的 DM' }]],
+  groups: [{ id: 'gp', icon: '🎤', name: '活動・曝光', rows: [{ id: 'p2', name: 'Podcast' }, { id: 'p3', name: '年度活動' }] }],
+  cells: {
+    'p1|pre6': { s: 'done', t: '自己做 DM', d: '自己做給客戶看的 DM（月份可以再改）' },
+    'p2|pre6': { s: 'done', t: '找同事錄', d: '很多集是找同事一起錄的（月份可以再改）' },
+    'r5|2026-06': { s: 'done', t: '開始寄信函', d: '6 月開始寄服務件信函' },
+    'r5|2026-0708': { s: 'doing', t: '持續寄信', d: '' },
+    'r5|2026-09': { s: 'doing', t: '持續寄信', d: '' },
+    'p3|2026-0708': { s: 'done', t: '趣味競賽', d: '7、8 月公司年度活動' },
+    'p3|2026-10': { s: 'done', t: '綜藝大賞', d: '10、11 月公司年度活動' },
+    'p3|2026-11': { s: 'done', t: '綜藝大賞', d: '' },
+  },
+};
+function ringMigrate(r) { // 回傳 true＝有補東西
+  if ((r.v || 1) >= 2) return false;
+  RING_ADD2.cols.forEach((c) => { if (!r.cols.some((x) => x.k === c.k)) r.cols.push({ ...c }); });
+  r.cols.sort((a, b) => (a.from || '9').localeCompare(b.from || '9'));
+  const has = (id) => r.groups.some((g) => g.rows.some((x) => x.id === id));
+  RING_ADD2.rows.forEach(([gid, row]) => { const g = r.groups.find((x) => x.id === gid) || r.groups[0]; if (g && !has(row.id)) g.rows.unshift({ ...row }); });
+  RING_ADD2.groups.forEach((g) => { if (!r.groups.some((x) => x.id === g.id)) r.groups.push(JSON.parse(JSON.stringify(g))); });
+  r.cells = r.cells || {}; Object.entries(RING_ADD2.cells).forEach(([k, v]) => { if (!r.cells[k]) r.cells[k] = { ...v }; });
+  r.v = 2; return true;
+}
+function ringData() { const r = Vault.get('settings', 'rings'); if (r && r.cols) { if (ringMigrate(r)) Vault.put('settings', r); return r; } const d = { id: 'rings', ...JSON.parse(JSON.stringify(RING_SEED)) }; ringMigrate(d); return d; }
 function ringSave(d) { Vault.put('settings', { ...d, id: 'rings' }); }
 function ringNow(d) { const t = localDay(); return (d.cols.find((c) => c.from <= t && t <= c.to) || {}).k; }
 function ringsHTML() {
