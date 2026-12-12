@@ -1234,3 +1234,6 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 @media (max-width:820px){.qzsubs{flex-direction:column}}
 /* 右邊窄欄（投資型）的小分類改成上下排，名稱才看得完整 */
 .qzsb .qzsubs{flex-direction:column;gap:6px}.qzsb .qzsub+.qzsub{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:6px}
+/* 送禮表：親友連客戶資料的小按鈕；庫存的手上實際 */
+.gname .gcl{opacity:.45;font-size:13px;padding:0 2px}.gname .gcl.on{opacity:1}
+.ginv .ghave{width:56px;text-align:center}
