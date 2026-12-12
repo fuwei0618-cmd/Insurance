@@ -1237,3 +1237,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 /* 送禮表：親友連客戶資料的小按鈕；庫存的手上實際 */
 .gname .gcl{opacity:.45;font-size:13px;padding:0 2px}.gname .gcl.on{opacity:1}
 .ginv .ghave{width:56px;text-align:center}
+/* 編修品項：拖曳用的列也要照表格排，欄位才會跟標題對齊 */
+.gtable tbody.ncbody{display:table-row-group}.gtable tr.ncrow{display:table-row;background:none}.gtable tr.ncrow td{vertical-align:middle;white-space:nowrap}.gtable tr.ncrow td:first-child>*{vertical-align:middle;margin-right:4px}
