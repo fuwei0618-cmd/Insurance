@@ -1323,12 +1323,13 @@ function openCallOrderImport() { // 同一份名單、不同排列：只照序�
 const GIFT_TYPES = [['client', '現有客戶'], ['call', '服務件'], ['other', '親友']];
 const gevents = () => Vault.all('gevents').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 const giftsOf = (evId) => Vault.all('gifts').filter((g) => g.eventId === evId);
+const giftCid = (g) => { const id = g.who?.type === 'call' ? Vault.get('calls', g.who.id)?.clientId : g.who?.cid; return id && Vault.get('clients', id) ? id : ''; }; // 服務件、親友連到的客戶資料
 const giftWho = (g) => (g.who?.type === 'client' ? Vault.get('clients', g.who.id)?.name : g.who?.type === 'call' ? Vault.get('calls', g.who.id)?.name : '') || g.who?.name || '未填';
 function giftTableHTML(all, ev) { // 像試算表：一列一個人，一欄一個品項，直接改數量；服務件合成一列，點開可在下面展開
   const fold = S.gtype === '全部', svc = fold ? all.filter((g) => g.who?.type === 'call') : [], list = fold ? all.filter((g) => g.who?.type !== 'call') : all;
   const items = giftItemsSorted(ev.items || []); const cats = []; items.forEach((it) => { const c = it.cat || '未分類'; const last = cats[cats.length - 1]; last && last.c === c ? last.n++ : cats.push({ c, n: 1 }); });
   const tot = (id) => all.reduce((a, g) => a + (g.items?.[id] || 0), 0), stot = (id) => svc.reduce((a, g) => a + (g.items?.[id] || 0), 0);
-  const row = (g, sub) => `<tr class="${g.status === '已送' ? 'gdone' : ''}${sub ? ' gsvcrow' : ''}"><td class="gstick"><span class="gname">${sub ? '　' : ''}<input class="gcell gnm" data-gname="${g.id}" value="${esc(giftWho(g) === '未填' ? '' : giftWho(g))}" placeholder="打名字" aria-label="名字"><button class="linkbtn" data-gopen="${g.id}" title="打開完整資料">›</button>${(g.who?.type || 'other') === 'other' ? `<button class="linkbtn gcl${g.who?.cid && Vault.get('clients', g.who.cid) ? ' on' : ''}" data-gcl="${g.id}" title="到他的客戶資料（還沒有就建一筆）">👤</button>` : ''}</span></td>
+  const row = (g, sub) => `<tr class="${g.status === '已送' ? 'gdone' : ''}${sub ? ' gsvcrow' : ''}"><td class="gstick"><span class="gname">${sub ? '　' : ''}<input class="gcell gnm" data-gname="${g.id}" value="${esc(giftWho(g) === '未填' ? '' : giftWho(g))}" placeholder="打名字" aria-label="名字"><button class="linkbtn" data-gopen="${g.id}" title="打開完整資料">›</button>${(g.who?.type || 'other') !== 'client' ? `<button class="linkbtn gcl${giftCid(g) ? ' on' : ''}" data-gcl="${g.id}" title="到他的客戶資料（還沒有就建一筆）">👤</button>` : ''}</span></td>
      <td style="text-align:center"><input type="checkbox" class="gchk" data-gdone="${g.id}"${g.status === '已送' ? ' checked' : ''}></td>
      <td><select class="gcell gtype" data-gwho="${g.id}">${GIFT_TYPES.map(([t, l]) => `<option value="${t}"${(g.who?.type || 'other') === t ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
      <td><select class="gcell gw" data-gg="${g.id}:group">${['', ...giftGroups(), ...(g.group && !giftGroups().includes(g.group) ? [g.group] : [])].map((x) => `<option${(g.group || '') === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__edit">✎ 編修分類…</option></select></td>
@@ -2924,10 +2925,11 @@ app.addEventListener('click', async (e) => {
     if (g?.who?.type === 'client' && Vault.get('clients', g.who.id)) { S.view = 'clients'; S.csel = g.who.id; S.showDetail = true; App.render(); window.scrollTo(0, 0); return; }
     openGiftEditor(g); return; }
   if (d.gcl) { const g = Vault.get('gifts', d.gcl); if (!g) return; const name = giftWho(g) === '未填' ? '' : giftWho(g); // 親友：連到客戶資料（類型還是親友）
-    let cl = g.who?.cid && Vault.get('clients', g.who.cid), made = false;
+    const k = g.who?.type === 'call' ? Vault.get('calls', g.who.id) : null; // 服務件：跟「轉成客戶」同一筆，名字、電話、地址一起帶過去
+    let cl = giftCid(g) && Vault.get('clients', giftCid(g)), made = false;
     if (!cl) cl = name && clients().find((x) => x.name === name);
-    if (!cl) { if (!name) { toast('先打名字'); return; } if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '建？'; toast(`客戶資料裡沒有「${name}」，再按一次建一筆`); return; } cl = Vault.put('clients', { name, docs: [] }); made = true; }
-    g.who = { ...(g.who || { type: 'other' }), cid: cl.id }; Vault.put('gifts', g);
+    if (!cl) { if (!name) { toast('先打名字'); return; } if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '建？'; toast(`客戶資料裡沒有「${name}」，再按一次建一筆`); return; } cl = Vault.put('clients', k ? { name, phone: k.phone || '', homeTel: k.home || '', address: k.addr || '', note: [k.source, k.note].filter(Boolean).join('\n'), docs: [] } : { name, docs: [] }); made = true; }
+    if (k) { k.clientId = cl.id; Vault.put('calls', k); } else { g.who = { ...(g.who || { type: 'other' }), cid: cl.id }; Vault.put('gifts', g); }
     S.view = 'clients'; S.csel = cl.id; S.showDetail = true; App.render(); window.scrollTo(0, 0); if (made) toast(`已建立「${name}」的客戶資料`); return; }
   if (d.gnew) { const [type, id] = d.gnew.split(':'); const nm = type === 'call' ? Vault.get('calls', id)?.name : Vault.get('clients', id)?.name; openGiftEditor(null, { type, id, name: nm || '' }); return; }
   if (d.gidel) { const ev = Vault.get('gevents', S.gev); if (!ev) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '刪？'; return; } ev.items = ev.items.filter((x) => x.id !== d.gidel); Vault.put('gevents', ev); App.render(); return; }
