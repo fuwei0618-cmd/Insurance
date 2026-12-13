@@ -2406,7 +2406,7 @@ function quizHTML() {
     const key = z.ids[z.i], q = qzGetQ(key), p = z.pick[key], ans = p != null;
     if (!q) { S.qz = null; return quizHTML(); }
     return `${PG}<div class="qzbar"><button class="btn" data-act="qzhome">← 結束</button><b>${esc(z.title)}</b><span class="qzcnt">${z.i + 1} / ${z.ids.length}</span></div>
-     <div class="qzprog">${z.ids.map((k, i) => { const pp = z.pick[k], qq = pp != null && qzGetQ(k); return `<i class="${pp == null ? (i === z.i ? 'cur' : '') : pp === qq.a ? 'ok' : 'ng'}${i === z.i ? ' at' : ''}"></i>`; }).join('')}</div>
+     <div class="qzprog">${z.ids.map((k, i) => { const pp = z.pick[k], qq = pp != null && qzGetQ(k); return `<button class="${pp == null ? (i === z.i ? 'cur' : '') : pp === qq.a ? 'ok' : 'ng'}${i === z.i ? ' at' : ''}" data-qzgo="${i}" title="第 ${i + 1} 題" aria-label="跳到第 ${i + 1} 題"></button>`; }).join('')}</div>${(() => { const u = z.ids.findIndex((k) => z.pick[k] == null); return u >= 0 && u !== z.i && z.ids.some((k) => z.pick[k] != null) ? `<div class="qzjump"><button class="btn" data-qzgo="${u}">跳到沒做的（第 ${u + 1} 題）▶</button></div>` : ''; })()}
      <div class="qzsplit"><div class="qzcard"><div class="qztag">${qzT(q)}${q.p ? '・' + esc(q.p) : ''}</div><div class="qzq">${esc(q.q)}</div>
       <div class="qzopts">${q.o.map((o, k) => `<button class="qzo${ans ? (k === q.a ? ' ok' : k === p ? ' ng' : ' dim') : ''}" data-qzpick="${k}" ${ans ? 'disabled' : ''}><span class="qzk">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>
 </div>
@@ -3003,6 +3003,7 @@ app.addEventListener('click', async (e) => {
   if (d.qzrun) { const [k, r, ...t] = d.qzrun.split('|'); qzRun(k, r === '1', t.join('|')); return; }
   if (d.qzpick != null) { qzAnswer(+d.qzpick); return; }
   if (d.qzmv) { qzMove(+d.qzmv); return; }
+  if (d.qzgo != null) { const z = S.qz; if (z) { z.i = Math.max(0, Math.min(z.ids.length - 1, +d.qzgo)); const R = qzRec(); R.cur = z; Vault.put('settings', R); App.render(); } return; }
   if (d.qzp) { S.qzP = d.qzp; App.render(); return; }
   if (d.qzw) { S.qzW = d.qzw === '1'; App.render(); return; }
   if (d.qzcat) { S.qzCat = d.qzcat; App.render(); return; }
