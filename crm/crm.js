@@ -2319,9 +2319,9 @@ function uwBodySVG() { // 人體圖：器官本身可以點，右邊有標籤線
 /* ================= 練習：題庫測驗（照 Vocal 的版面，米白） =================
    題目不寫在程式裡（程式在公開的 GitHub）：題庫由「匯入題庫」選檔案進來，跟客戶資料一樣加密存在工作手冊。
    商品清單（左邊險種分類、上面排序）→ 點商品 → 題型一列一列（多的每 5 題一小組）；最上面的卷是「練習目的」 */
-const QZ_TYPES = ['規格', '核保', '賣點', '投保文件', '客戶會問', '契約規定', '保費折減', '給付', '分級定義', '算錢', '理賠手續', '未分類'];
+const QZ_TYPES = ['規格', '核保', '賣點', '疾病介紹', '投保文件', '客戶會問', '契約規定', '保費折減', '給付', '分級定義', '算錢', '理賠手續', '未分類'];
 const QZ_COLS = [['投保前', '見客戶前練'], ['保單有效期間', '服務件前練'], ['出險理賠', '客戶要理賠時練']]; // 像 Vocal 一首歌分三欄：照客戶的時間線往右走
-const QZ_TCOL = { 規格: 0, 核保: 0, 賣點: 0, 投保文件: 0, 客戶會問: 0, 契約規定: 1, 保費折減: 1, 給付: 2, 分級定義: 2, 算錢: 2, 理賠手續: 2, 未分類: 0 };
+const QZ_TCOL = { 規格: 0, 核保: 0, 賣點: 0, 疾病介紹: 0, 投保文件: 0, 客戶會問: 0, 契約規定: 1, 保費折減: 1, 給付: 2, 分級定義: 2, 算錢: 2, 理賠手續: 2, 未分類: 0 };
 const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中層', '重疾・癌症', '#C0662B'], ['low', '底層', '醫療・意外', '#3E7CB1'], ['life', '壽險', '身故・傳承', '#2F7D5B'], ['save', '儲蓄壽險', '還本・傳承', '#8A6A3A'], ['inv', '投資型', '變額壽險・年金', '#9A4F7A'], ['none', '未分類', '按 ✎ 選金三角層', '#8A8A8A']]; // 國泰保障金三角，由上往下：頂層、中層、底層；旁邊壽險、儲蓄壽險、投資型
 const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['實支', 'low', '實支實付'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄壽險'], ['變額壽險', 'inv', '變額壽險'], ['變額萬能', 'inv', '變額萬能壽險'], ['變額年金', 'inv', '變額年金'], ['投資型', 'inv', '投資型']]; // 底層由左到右：日額、意外、實支;
 const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照', 儲蓄壽險: '儲蓄', 投資: '投資型' };
@@ -2331,7 +2331,7 @@ const QZ_CATALOG = [ // 商品目錄（公開的商品名稱和代號；題目�
   ['CV4', '新實全心意PLUS', '實支', '一年期'], ['WV4', '超實在', '實支', '一年期'], ['FG3', '倍愛醫靠 A 型', '實支', '定期'], ['FG4', '倍愛醫靠 B 型', '實支', '定期'],
   ['ZCO', '新鍾心滿福', '重疾', '定期'], ['SC2', '樂鍾心', '重疾', '定期'], ['DQ1', 'IN康愛', '癌症', '定期'], ['FMC', '好康愛', '癌症', '定期'], ['MFB', '豪康愛', '癌症', '定期'], ['DPC', '醫護康愛', '癌症', '定期'], ['DQB', '樂康愛', '癌症', '定期'],
   ['VSC', '安心守護 A 型', '長照', '終身'], ['VSD', '安心守護 B 型', '長照', '終身'], ['LCC', '樂齡守護', '長照', '定期'], ['LDALDB', '睛智守護', '特定疾病', '定期'],
-  ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'],
+  ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'], ['WWBWWC', '美愛康泰', '儲蓄', '終身'],
   ['ID6', '鑫超樂享人生變額壽險', '變額壽險', '終身'], ['LX4', '鑫超樂享人生外幣變額壽險', '變額壽險', '終身'], ['FBC', '新溢起愛變額萬能壽險', '變額萬能', '終身'], ['GU6', '鑫超樂享人生變額年金', '變額年金', ''], ['ICA', '鑫超樂享人生外幣變額年金', '變額年金', '']];
 // 樂順心（DTF／DTG）已停售，不放；銀行保代專屬、網路投保專屬的投資型不能賣，不放
 function qzSets() { // 目錄商品＋匯入的題庫合在一起；題庫裡有填的名稱、分類會蓋過目錄
@@ -2351,7 +2351,7 @@ function qzImport(obj) { // 接受 {sets:{代碼:{name,cat,term,qs}}} 或 {代�
   const b = qzBank(), src = obj && obj.sets ? obj.sets : obj; let add = 0;
   Object.entries(src || {}).forEach(([code, v]) => {
     const qs = Array.isArray(v) ? v : v?.qs; if (!Array.isArray(qs)) return;
-    const s = b.sets[code] || (b.sets[code] = { name: '', qs: [] }); if (!Array.isArray(v)) ['name', 'cat', 'term', 'fee'].forEach((k) => { if (v[k] != null && !s[k]) s[k] = v[k]; });
+    const s = b.sets[code] || (b.sets[code] = { name: '', qs: [] }); if (!Array.isArray(v)) { ['name', 'cat', 'term', 'fee'].forEach((k) => { if (v[k] != null && !s[k]) s[k] = v[k]; }); if (Array.isArray(v.ill)) s.ill = v.ill; } // ill＝疾病介紹卡，每次匯入用新的
     const have = new Map(s.qs.map((x) => [qzId(x), x]));
     qs.forEach((q) => { if (!q || !q.q || !Array.isArray(q.o) || q.a == null) return; const x = { q: String(q.q), o: q.o.map(String), a: +q.a, exp: String(q.exp || ''), t: q.t || '', p: q.p || '', c: q.c ?? '' }; const id = qzId(x), old = have.get(id); if (old) { old.t = x.t || old.t; old.p = x.p || old.p; old.exp = x.exp || old.exp; if (x.c !== '') old.c = x.c; return; } have.set(id, x); s.qs.push(x); add++; });
   });
@@ -2439,6 +2439,7 @@ function qzProdHTML(code, PG, contHTML) { // 商品測驗頁：像 Vocal 一首�
   return `${PG}<div class="qzph2"><button class="btn" data-act="qzback">← 總覽</button><div class="qzt"><b>${esc(nm)}</b><span class="qzlp" style="--lc:${lay.c}">${esc(lay.n)}${s.term ? '・' + esc(s.term) : ''}</span></div><span class="qzm">${whole.n} 題 ${qzPct(whole)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="set:${esc(code)}|0|${esc(nm)}">▶ 個別測驗</button><button class="btn sm" data-qzrun="set:${esc(code)}|1|${esc(nm)}">🔀 個別隨機</button><button class="btn sm" data-act="qzmetatog" title="商品資料">✎</button></span></div>
    ${S.qzMeta ? `<div class="qzmeta"><label>名稱<input data-qzmeta="name" value="${esc(s.name || '')}"></label><label>金三角<select data-qzmeta="cat"><option value="">未分類</option>${QZ_SUB.map(([k, , n]) => `<option value="${k}"${lay.k === k ? ' selected' : ''}>${QZ_BANDS.find((y) => y[0] === QZ_SUB.find((z) => z[0] === k)[1])[1]}・${n}</option>`).join('')}</select></label><label>期間<select data-qzmeta="term"><option value="">—</option><option${s.term === '一年期' ? ' selected' : ''}>一年期</option><option${s.term === '定期' ? ' selected' : ''}>定期</option><option${s.term === '終身' ? ' selected' : ''}>終身</option></select></label><label>保費參考（年繳）<input data-qzmeta="fee" inputmode="numeric" value="${esc(s.fee || '')}" placeholder="排序用"></label></div>` : ''}
    ${contHTML}<div class="qztools">${qzTopHTML()}</div>
+   ${Array.isArray(s.ill) && s.ill.length ? `<details class="qzill"${S.qzIll ? ' open' : ''}><summary data-act="qzilltog">📖 疾病介紹 <small>${s.ill.length} 種・這張保單保的病，先看懂再練題</small></summary><div class="qzillg">${s.ill.map((d) => `<article><h4>${esc(d.n || '')}</h4>${d.one ? `<p class="one">${esc(d.one)}</p>` : ''}${[['who', '常見在誰身上'], ['sx', '會怎樣'], ['tx', '怎麼治療'], ['rule', '這張保單怎樣才算']].filter(([k]) => d[k]).map(([k, l]) => `<div class="${k}"><b>${l}</b>${esc(d[k])}</div>`).join('')}</article>`).join('')}</div></details>` : ''}
    <div class="qzcols">${[0, 1, 2].map(col).join('')}</div></div>`;
 }
 function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金三角排，一頁看完；點商品進測驗頁
@@ -3014,6 +3015,7 @@ app.addEventListener('click', async (e) => {
     case 'qzrep': S.qzRep = true; App.render(); break;
     case 'qzrepoff': S.qzRep = false; App.render(); break;
     case 'qzmetatog': S.qzMeta = !S.qzMeta; App.render(); break;
+    case 'qzilltog': e.preventDefault(); S.qzIll = !S.qzIll; App.render(); break;
     case 'qzimp': { const f = $('qzFile'); if (f) { f.value = ''; f.click(); } break; }
     case 'newclient': { const n = Vault.put('clients', { name: '', docs: [] }); S.csel = n.id; S.q = ''; S.showDetail = true; S.showIds = false; S.view = 'clients'; App.render(); setTimeout(() => $('cf_name')?.focus(), 50); break; }
     case 'cscan': scanForClient(ccl); break;

@@ -1239,3 +1239,11 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .ginv .ghave{width:56px;text-align:center}
 /* 編修品項：拖曳用的列也要照表格排，欄位才會跟標題對齊 */
 .gtable tbody.ncbody{display:table-row-group}.gtable tr.ncrow{display:table-row;background:none}.gtable tr.ncrow td{vertical-align:middle;white-space:nowrap}.gtable tr.ncrow td:first-child>*{vertical-align:middle;margin-right:4px}
+/* 練習：疾病介紹卡（題庫的 ill 欄） */
+.qzill{margin:4px 0 12px;background:#FFFDF8;border:1px solid #E6DCCB;border-radius:14px;padding:4px 14px}
+.qzill summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:none}.qzill summary small{font-weight:400;color:#8A7A66;margin-left:6px}
+.qzillg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:4px 0 12px}
+.qzillg article{background:#F7F1E6;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.qzillg h4{margin:0 0 4px;font-size:15px}.qzillg .one{margin:0 0 6px;color:#3A2A24}
+.qzillg div{margin-top:4px}.qzillg div b{display:block;font-size:11.5px;color:#8A6A3A}
+.qzillg .rule{background:#FFF;border-radius:8px;padding:6px 8px;margin-top:6px}
