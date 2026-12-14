@@ -3852,8 +3852,9 @@ async function openViewer(d, overEdit, nav) {
   }
   const nm = !d.masks && noteMark(d.fileId), vurl = hasMark(nm) ? await noteImgURL(d.fileId) : url, vnote = nm?.note ? `<div class="note" style="white-space:pre-wrap;margin:8px 16px 0">${esc(nm.note)}</div>` : '';
   if (overEdit) { const v = document.createElement('div'); v.innerHTML = `<div class="ov" style="z-index:30"><div class="ovhead"><h2>${esc(d.name)}</h2><button class="btn pri">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`; v.querySelector('button').onclick = () => v.remove(); document.body.appendChild(v); zoomable(v.querySelector('img'), v.querySelector('.ovbody')); return; }
-  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${esc(d.name)}${hasMark(nm) ? '' : '（原圖）'}</h2><button class="btn pri" id="vClose">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="${esc(d.name)}" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`;
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${esc(d.name)}${hasMark(nm) ? '' : '（原圖）'}</h2><button class="btn" id="vShare">分享</button><button class="btn pri" id="vClose">關閉</button></div>${vnote}<div class="ovbody" style="justify-content:center"><img src="${vurl}" alt="${esc(d.name)}" style="max-width:100%;height:auto;align-self:flex-start;border-radius:6px"></div></div>`;
   $('vClose').onclick = () => (ov.innerHTML = '');
+  $('vShare').onclick = () => shareImg(vurl, d.name);
   zoomable(ov.querySelector('.ovbody img'), ov.querySelector('.ovbody'));
 }
 
@@ -3913,14 +3914,14 @@ async function showGallery(nav) {
   let url = null; try { url = nav.masked && !isPdf(d) ? (await renderDoc(d, true)).toDataURL('image/jpeg', 0.9) : await Files.url(d.fileId); } catch (e) { } // 理賠參考：看的是遮罩版
   if (GV !== nav) return; if (!url) { toast('檔案讀取失敗，請確認網路'); return; }
   const body = isPdf(d) ? `<iframe src="${url}" title="${esc(d.name)}" style="flex:1;width:100%;border:0;background:#fff;min-height:70vh"></iframe>` : `<img src="${url}" alt="${esc(d.name)}" class="gvimg">`;
-  ov.innerHTML = `<div class="ov gv"><div class="ovhead"><h2>${esc(d.name)}</h2><span class="gvcnt">${nav.i + 1} / ${n}</span>${nav.rec && !isPdf(d) ? '<button class="btn" id="gvMask">編輯</button>' : ''}<button class="btn" id="gvPrev" ${nav.i ? '' : 'disabled'} aria-label="上一張">‹ 上一張</button><button class="btn" id="gvNext" ${nav.i < n - 1 ? '' : 'disabled'} aria-label="下一張">下一張 ›</button>${isPdf(d) ? '<button class="btn" id="vShare">分享／儲存</button>' : ''}<button class="btn pri" id="vClose">關閉</button></div>
+  ov.innerHTML = `<div class="ov gv"><div class="ovhead"><h2>${esc(d.name)}</h2><span class="gvcnt">${nav.i + 1} / ${n}</span>${nav.rec && !isPdf(d) ? '<button class="btn" id="gvMask">編輯</button>' : ''}<button class="btn" id="gvPrev" ${nav.i ? '' : 'disabled'} aria-label="上一張">‹ 上一張</button><button class="btn" id="gvNext" ${nav.i < n - 1 ? '' : 'disabled'} aria-label="下一張">下一張 ›</button>${isPdf(d) ? '<button class="btn" id="vShare">分享／儲存</button>' : '<button class="btn" id="vShare">分享</button>'}<button class="btn pri" id="vClose">關閉</button></div>
    <div class="ovbody gvbody">${body}<button class="gvside l" id="gvL" ${nav.i ? '' : 'hidden'} aria-label="上一張">‹</button><button class="gvside r" id="gvR" ${nav.i < n - 1 ? '' : 'hidden'} aria-label="下一張">›</button></div></div>`;
   const go = (k) => { const j = nav.i + k; if (j < 0 || j >= n) return; showGallery({ ...nav, i: j }); };
   $('gvPrev').onclick = $('gvL').onclick = () => go(-1);
   $('gvNext').onclick = $('gvR').onclick = () => go(1);
   $('vClose').onclick = () => { ov.innerHTML = ''; GV = null; };
   if ($('gvMask')) { const j = nav.rec.docs.indexOf(d); $('gvMask').onclick = () => { GV = null; ov.innerHTML = ''; openMask(nav.rec, j, nav.coll); }; }
-  if ($('vShare')) $('vShare').onclick = async () => { const blob = await (await fetch(url)).blob(); shareOrSave([new File([blob], d.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf', { type: 'application/pdf' })]); };
+  if ($('vShare')) $('vShare').onclick = isPdf(d) ? async () => { const blob = await (await fetch(url)).blob(); shareOrSave([new File([blob], d.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf', { type: 'application/pdf' })]); } : () => shareImg(url, d.name);
   const img = ov.querySelector('.gvimg');
   if (img) {
     let sx = null, sy = 0;
@@ -4276,6 +4277,9 @@ async function renderDoc(d, mask) { // 回傳 canvas
   return cv;
 }
 const toBlob = (cv, type = 'image/jpeg') => new Promise((ok) => cv.toBlob((b) => ok(b), type, 0.85));
+async function shareImg(u, name) { // 圖片分享：照原本格式，檔名用標題
+  try { const b = await (await fetch(u)).blob(), ext = (b.type.split('/')[1] || 'png').replace('jpeg', 'jpg'); await shareOrSave([new File([b], String(name || '圖片').replace(/[\\/:*?"<>|]/g, '_') + '.' + ext, { type: b.type || 'image/png' })]); } catch (e) { toast('分享失敗，再試一次'); }
+}
 async function shareOrSave(files) { // 有分享功能就跳分享（可以直接傳 LINE），沒有就下載
   try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   files.forEach((f) => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); });
