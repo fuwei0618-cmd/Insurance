@@ -1247,3 +1247,5 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .qzillg h4{margin:0 0 4px;font-size:15px}.qzillg .one{margin:0 0 6px;color:#3A2A24}
 .qzillg div{margin-top:4px}.qzillg div b{display:block;font-size:11.5px;color:#8A6A3A}
 .qzillg .rule{background:#FFF;border-radius:8px;padding:6px 8px;margin-top:6px}
+
+.qzpc{margin-top:14px}.qzpc .qzsubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
