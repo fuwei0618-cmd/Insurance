@@ -656,7 +656,7 @@ label.bdit{cursor:pointer}
 .gsheet .gnote{width:180px;min-width:140px}
 
 /* 總表：上方篩選收起來，名單多一點空間 */
-.colhead.kfolded .kfunnel,.colhead.kfolded #q,.colhead.kfolded .chips,.colhead.kfolded~.note{display:none}
+.colhead.kfolded .kfunnel,.colhead.kfolded .chips,.colhead.kfolded~.note{display:none}
 .kfoldsum{font-size:14px;color:var(--muted,#666)}
 .kg-要{background:#FAEEDA}
 .klm-never{background:#ECE9E2;border-color:#B9B3A6;color:#5c574d}
@@ -1249,3 +1249,8 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .qzillg .rule{background:#FFF;border-radius:8px;padding:6px 8px;margin-top:6px}
 
 .qzpc{margin-top:14px}.qzpc .qzsubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+
+/* iPhone：輸入框字小於 16px 時點進去會自動放大、畫面卡在放大狀態，所以手機一律 16px */
+@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]),textarea,select{font-size:16px!important}}
+.sdpick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sdpick .sub{flex:1;min-width:200px}.sdtx{display:inline-flex;align-items:center;gap:4px;font-size:14px;margin-left:auto;cursor:pointer}
+.kfoldbtn{display:block;margin:2px 0 4px;font-size:14px}.kfoldsum{margin:4px 0}

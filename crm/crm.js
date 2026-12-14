@@ -688,6 +688,12 @@ function kMarkSms(k, title) { // 「已傳簡訊」記在這通電話上；還�
   if (!cl) { kSetResult(k, '未接'); cl = (k.logs || []).find((l) => l.id === S.kcur?.l); }
   if (cl) { cl.sms = title || '簡訊'; Vault.put('calls', k); }
 }
+// 手機「上一頁」：開了全螢幕視窗時多記一筆瀏覽紀錄，按返回或左滑就關掉視窗，不會離開工作手冊
+let OVH = false;
+function ovWatch() {
+  new MutationObserver(() => { const open = !!ov.innerHTML.trim(); if (open && !OVH) { OVH = true; history.pushState({ ov: 1 }, ''); } else if (!open && OVH) { OVH = false; if (history.state && history.state.ov) history.back(); } }).observe(ov, { childList: true });
+  addEventListener('popstate', () => { if (OVH) { OVH = false; ov.innerHTML = ''; if (typeof GV !== 'undefined') GV = null; } });
+}
 function openSmsPicker(k) { // 選一則範本，改好再傳（iPad 會用 iPhone 的門號傳）
   const num = (k.phone || '').replace(/[^0-9+]/g, ''), fill = (t) => String(t || '').replace(/\{姓名\}/g, k.name || '');
   const rank = (n) => (chOf(n).includes('簡訊') ? 0 : chOf(n).includes('LINE') ? 1 : 2);
@@ -1137,12 +1143,13 @@ function callListHTML() {
   const fsum = [q && '搜尋「' + q + '」', S.kst !== '全部' && S.kst, S.klv !== '全部' && S.klv, S.kar !== '全部' && S.kar].filter(Boolean);
   return `<section class="col"><div class="colhead${S.kfold ? ' kfolded' : ''}"><h1>服務件 <span style="display:flex;gap:6px"><button class="btn" data-act="kcol" title="收起名單，右邊變寬">«</button><button class="btn" data-act="ktable">總表</button><details class="kmore"><summary class="btn">⋯ 更多</summary><div class="kmenu"><button class="btn" data-act="cflow">流程（可印 A4）</button><button class="btn" data-act="importcalls">匯入名單</button><button class="btn" data-act="kphoto">📷 拍照新增</button><button class="btn" data-act="newcall">＋ 新增一位</button><button class="btn" data-act="ktagimp">名單加標籤</button><button class="btn" data-act="korder">匯入另一種排序</button></div></details></span></h1>
   ${S.kcalling ? '' : '<button class="btn pri kstartbig" data-act="kstart">📞 開始打電話<span>照順序一位一位帶你打</span></button>'}
-  ${S.kfold ? `<div class="kfoldsum">篩選：${fsum.length ? esc(fsum.join('・')) : '全部'}　<b>${list.length}</b> 位　<button class="linkbtn" data-act="kfold">展開</button></div>` : ''}
+  ${S.kfold ? `<div class="kfoldsum">篩選：${fsum.length ? esc(fsum.join('・')) : '全部'}　<b>${list.length}</b> 位　<button class="linkbtn" data-act="kfold">▾ 展開篩選</button></div>` : ''}
   <div class="mobsync">${syncHTML()}</div>
   <input class="search" id="q" placeholder="搜尋姓名、電話、地址、來源" value="${esc(S.q)}" autocomplete="off">
   <div class="chips">${['全部', ...CALL_ST].map((x) => `<button class="chip${S.kst === x ? ' on' : ''}" data-kst="${x}">${x} <span class="cnt">${x === '全部' ? all.length : all.filter((k) => k.status === x).length}</span></button>`).join('')}</div>
   <div class="chips subchips"><span class="sub" style="align-self:center">分級</span>${['全部', ...LEVELS, '未分級'].map((x) => `<button class="chip${S.klv === x ? ' on' : ''}" data-klvf="${x}">${x} <span class="cnt">${x === '全部' ? all.length : x === '未分級' ? all.filter((k) => !k.level).length : all.filter((k) => k.level === x).length}</span></button>`).join('')}</div>
-  ${areas.length ? `<div class="chips subchips"><span class="sub" style="align-self:center">地區</span>${['全部', ...areas].map((x) => `<button class="chip${S.kar === x ? ' on' : ''}" data-kar="${esc(x)}">${esc(x)} <span class="cnt">${x === '全部' ? all.length : all.filter((k) => kArea(k) === x).length}</span></button>`).join('')}</div>` : ''}</div>
+  ${areas.length ? `<div class="chips subchips"><span class="sub" style="align-self:center">地區</span>${['全部', ...areas].map((x) => `<button class="chip${S.kar === x ? ' on' : ''}" data-kar="${esc(x)}">${esc(x)} <span class="cnt">${x === '全部' ? all.length : all.filter((k) => kArea(k) === x).length}</span></button>`).join('')}</div>` : ''}
+  ${S.kfold ? '' : '<button class="linkbtn kfoldbtn" data-act="kfold">▴ 收起篩選</button>'}</div>
   <div class="list">${list.length ? list.map((k) => { const l = logsOf(k)[0], due = k.nextDate && k.status !== '結案' && k.nextDate <= today; return `<button class="item${k.id === S.ksel ? ' on' : ''}" data-ksel="${k.id}"><span class="t"><span>${k.no ? `<span class="kno">${esc(k.no)}</span>` : ''}${esc(k.name || '未填姓名')}</span><span class="pill ${stCls(k.status)}">${esc(k.status)}</span></span><span class="s">${k.level ? `<b class="lvl lv-${esc(k.level)}">${esc(k.level)}</b> ` : ''}${k.area ? esc(k.area) + ' · ' : ''}${l ? `上次 ${fmtDay(l.date).slice(5)} ${esc(l.result)}` : '還沒打過'}${k.nextDate && k.status !== '結案' ? ` · <span class="${due ? 'due' : ''}">下次 ${fmtDay(k.nextDate).slice(5)}${k.nextTime ? ' ' + esc(k.nextTime) : ''}</span>` : ''}${k.source ? ' · ' + esc(k.source) : ''}</span></button>`; }).join('') : `<div class="empty">${all.length ? '沒有符合的對象。' : '還沒有服務件名單。按「匯入名單」一次貼上很多人，或「＋ 新增」一個一個加。'}</div>`}</div></section>`;
 }
 const PTYPES = ['住院', '手術', '意外', '實支', '壽險', '癌症', '重大傷病', '長照', '儲蓄／年金', '投資型'];
@@ -2495,7 +2502,7 @@ function sopHTML() {
   ${lineFilter('nline')}<div class="chips">${['全部', ...GROUPS.map((x) => x.name), '通用'].map((x) => `<button class="chip${S.sg === x ? ' on' : ''}" data-sg="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip chipedit" data-act="editcats">⚙ 編輯分類</button></div>
   ${g ? `<div class="chips subchips">${['全部', ...g.cats].map((x) => `<button class="chip${S.sc === x ? ' on' : ''}" data-sc="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
   ${tagShown('kinds', S.nline) ? tagRow('kinds', S.sk, 'sk') : ''}${tagShown('tools', S.nline) ? tagRow('tools', S.st, 'st') : ''}${tagShown('pkinds', S.nline) ? tagRow('pkinds', S.spk, 'spk') : ''}${tagShown('mkinds', S.nline) ? tagRow('mkinds', S.smk, 'smk') : ''}
-  <div class="cards">${list.map((n) => { const open = S.sopOpen === n.id, long = (n.body || '').split('\n').length > 8 || (n.body || '').length > 260 || (n.images || []).length > 4; if (S.ninl === n.id) return `<div class="card sopcard open inlcard">${inlEdit(n)}${sopTplsHTML(n, null)}</div>`; return `<div class="card sopcard${open ? ' open' : ''}"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3>${tagPills(n) ? `<div class="tagpills">${tagPills(n)}</div>` : ''}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n, open ? 0 : 4)}${long ? `<button class="linkbtn" data-sopopen="${n.id}">${open ? '收起' : '展開全部'}</button>` : ''}${sopTplsHTML(n, null)}<div class="mini">${/https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`; }).join('') || `<div class="empty">${notes().some((n) => n.kind === 'sop') ? '這個篩選沒有符合的 SOP。' : '還沒有流程。按右上角「＋ 新增 SOP」。'}</div>`}</div>
+  <div class="cards">${list.map((n) => { const open = S.sopOpen === n.id, long = (n.body || '').split('\n').length > 8 || (n.body || '').length > 260 || (n.images || []).length > 4; if (S.ninl === n.id) return `<div class="card sopcard open inlcard">${inlEdit(n)}${sopTplsHTML(n, null)}</div>`; return `<div class="card sopcard${open ? ' open' : ''}"><h3><span>${esc(n.title)}</span><span class="sub">${linePill(lineN(n))} ${esc(catsLabel(n))}</span></h3>${tagPills(n) ? `<div class="tagpills">${tagPills(n)}</div>` : ''}<pre>${linkify(esc(n.body))}</pre>${nimgsHTML(n, open ? 0 : 4)}${long ? `<button class="linkbtn" data-sopopen="${n.id}">${open ? '收起' : '展開全部'}</button>` : ''}${sopTplsHTML(n, null)}<div class="mini">${/https?:\/\//.test(n.body) ? `<button data-copy="${n.id}">複製</button>` : ''}<button data-share="${n.id}">分享</button><button data-editnote="${n.id}">編輯</button><button data-delnote="${n.id}">刪除</button></div></div>`; }).join('') || `<div class="empty">${notes().some((n) => n.kind === 'sop') ? '這個篩選沒有符合的 SOP。' : '還沒有流程。按右上角「＋ 新增 SOP」。'}</div>`}</div>
   `;
 }
 const inlEdit = (n) => `<input class="inlt" data-inl="${n.id}" data-inlk="title" value="${esc(n.title)}" placeholder="標題"><textarea class="inlb grow" data-inl="${n.id}" data-inlk="body" placeholder="內容">${esc(n.body)}</textarea>${nimgsHTML(n)}<div class="mini"><button class="pri" data-inldone="1">✓ 完成</button><button data-editfull="${n.id}">分類、圖片…</button></div>`; // 範本、SOP 在原本的格子裡直接改
@@ -2984,6 +2991,7 @@ app.addEventListener('click', async (e) => {
   if (d.mask && c) { openMask(c, +d.mask); return; }
   if (d.view && c) { openGallery(b, c.docs, 'view', c, 'cases'); return; }
   if (d.deldoc && c) { if (armConfirm(b, '確定？')) { const [doc] = c.docs.splice(+d.deldoc, 1); saveCase(c); if (doc) { Files.remove(doc.fileId, { coll: 'cases', recId: c.id, doc }); toast('已移到「最近刪除」，30 天內可以救回'); } App.render(); } return; }
+  if (d.share && Vault.get('notes', d.share)) { openSend(Vault.get('notes', d.share), null); return; }
   if (d.copy && Vault.get('notes', d.copy)) { e.preventDefault(); openSend(Vault.get('notes', d.copy), d.forcase ? c : null); return; }
   if (d.copy) { e.preventDefault(); const n = Vault.get('notes', d.copy); const txt = fillTpl(n.body, d.forcase ? c : null); try { await navigator.clipboard.writeText(txt); toast('已複製' + (d.forcase && c?.client ? `（已帶入 ${c.client}）` : '')); } catch (err) { toast('無法自動複製，請長按文字選取'); } return; }
   if (d.tg) { S.tplGroup = S.tplGroup === d.tg ? '全部' : d.tg; App.render(); return; }
@@ -3868,19 +3876,21 @@ async function pngBlob(fileId) {
 async function openSend(n, c) { // 傳送前可以微調文字、勾選要附的圖片
   const txt = fillTpl(n.body, c), imgs = n.images || [], pdfs = n.pdfs || [];
   const canShare = !!navigator.canShare;
-  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>傳送 · ${esc(n.title)}</h2><button class="btn pri" id="sdX">關閉</button></div>
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${n.kind === 'sop' ? '分享' : '傳送'} · ${esc(n.title)}</h2><button class="btn pri" id="sdX">關閉</button></div>
   <div class="ovbody" style="flex-direction:column;max-width:680px;margin:0 auto;width:100%">
    <div class="sendbox"><div class="sub">可以直接在這裡改，改的只用在這次，不會動到範本${c?.client ? `（已帶入 ${esc(c.client)}）` : ''}</div>
     <textarea id="sdTxt" class="grow" rows="6">${esc(txt)}</textarea>
-    <div class="actions" style="margin:0"><button class="btn pri" id="sdText">複製文字</button><button class="linkbtn" id="sdReset">恢復原文</button><button class="linkbtn" id="sdSave">把修改存回範本</button></div></div>
-   ${imgs.length ? `<div class="sub">圖片 · 點圖片可以取消勾選，只傳要的</div>
+    <div class="actions" style="margin:0"><button class="btn pri" id="sdText">複製文字</button><button class="linkbtn" id="sdReset">恢復原文</button><button class="linkbtn" id="sdSave">把修改存回${n.kind === 'sop' ? ' SOP' : '範本'}</button><label class="sdtx"><input type="checkbox" id="sdWithTxt" checked> 分享時附文字</label></div></div>
+   ${imgs.length ? `<div class="sdpick"><span class="sub">圖片 · 點圖片勾選或取消，只傳要的（<b id="sdN">${imgs.length}</b> / ${imgs.length} 張）</span><button class="btn sm" id="sdAll">全選</button><button class="btn sm" id="sdNone">全不選</button></div>
    <div class="sendimgs">${imgs.map((f, i) => `<div class="sendimg on" data-sdi="${i}"><img data-sdimg="${f}" alt=""><span class="sdcheck">✓</span><button class="btn" data-sdcopy="${i}">複製這張</button></div>`).join('')}</div>` : ''}
    ${pdfs.length ? `<div class="sub">PDF · 點一下取消勾選；按「存檔」可以另外存到手機再傳</div><div class="npdfs">${pdfs.map((p, i) => `<span class="sendpdf on" data-sdp="${i}"><span class="sdcheck">✓</span>📄 ${esc(p.name)}<button class="btn sm" data-sdpsave="${i}">存檔</button></span>`).join('')}</div>` : ''}
-   ${canShare ? `<button class="btn pri" id="sdShare" style="align-self:flex-start">分享（文字${imgs.length ? '＋勾選的圖片' : ''}${pdfs.length ? '＋PDF' : ''}）</button><div class="sub">會跳出分享選單，選 LINE 或要傳的人。LINE 有時只收圖片、沒帶到文字，那就再按「複製文字」貼上。</div>` : imgs.length ? '<div class="sub">電腦上剪貼簿一次只能放一樣：先複製文字貼上，再一張一張複製圖片貼上。</div>' : ''}
+   ${canShare ? `<button class="btn pri" id="sdShare" style="align-self:flex-start">分享（${imgs.length ? '勾選的圖片' : '文字'}${pdfs.length ? '＋PDF' : ''}）</button><div class="sub">會跳出分享選單，選 LINE 或要傳的人。LINE 有時只收圖片、沒帶到文字，那就再按「複製文字」貼上。</div>` : imgs.length ? '<div class="sub">電腦上剪貼簿一次只能放一樣：先複製文字貼上，再一張一張複製圖片貼上。</div>' : ''}
   </div></div>`;
   fitNotes();
   ov.querySelectorAll('[data-sdimg]').forEach((im) => Files.url(im.dataset.sdimg).then((u) => { if (u) im.src = u; }));
-  ov.querySelectorAll('.sendimg').forEach((el) => (el.onclick = (e) => { if (e.target.closest('button')) return; el.classList.toggle('on'); }));
+  const cnt = () => { if ($('sdN')) $('sdN').textContent = ov.querySelectorAll('.sendimg.on').length; };
+  ov.querySelectorAll('.sendimg').forEach((el) => (el.onclick = (e) => { if (e.target.closest('button')) return; el.classList.toggle('on'); cnt(); }));
+  if ($('sdAll')) { $('sdAll').onclick = () => { ov.querySelectorAll('.sendimg').forEach((el) => el.classList.add('on')); cnt(); }; $('sdNone').onclick = () => { ov.querySelectorAll('.sendimg').forEach((el) => el.classList.remove('on')); cnt(); }; }
   const picked = () => [...ov.querySelectorAll('.sendimg.on')].map((el) => imgs[+el.dataset.sdi]);
   const pdfFile = async (p) => { const u = await Files.url(p.id); if (!u) throw new Error('讀不到 PDF'); return new File([await (await fetch(u)).blob()], p.name.replace(/[\\/:*?"<>|]/g, '_') + '.pdf', { type: 'application/pdf' }); };
   ov.querySelectorAll('.sendpdf').forEach((el) => (el.onclick = (e) => { if (e.target.closest('button')) return; el.classList.toggle('on'); }));
@@ -3902,7 +3912,9 @@ async function openSend(n, c) { // 傳送前可以微調文字、勾選要附的
       const sel = picked();
       const files = await Promise.all(sel.map(async (f, i) => new File([await pngBlob(f)], `${(n.title || '圖片').replace(/[\\/:*?"<>|]/g, '_')}-${i + 1}.png`, { type: 'image/png' })));
       for (const el of ov.querySelectorAll('.sendpdf.on')) files.push(await pdfFile(pdfs[+el.dataset.sdp]));
-      const data = files.length ? { text: $('sdTxt').value, files } : { text: $('sdTxt').value };
+      const wt = $('sdWithTxt').checked && $('sdTxt').value.trim();
+      if (!files.length && !wt) { toast('至少勾一張圖片，或勾「分享時附文字」'); return; }
+      const data = files.length ? (wt ? { text: $('sdTxt').value, files } : { files }) : { text: $('sdTxt').value };
       if (!navigator.canShare(data)) { toast('這台裝置不能一次分享圖片，請一張一張複製'); return; }
       await navigator.share(data);
     } catch (e) { if (e.name !== 'AbortError') toast('分享失敗，請改用複製'); }
@@ -4390,6 +4402,7 @@ function openTrash() {
 }
 
 async function boot() {
+  ovWatch();
   gateLoading('載入中…');
   if (!CFG.CLIENT_ID && !MOCK) { showGate(`<p>還差一步：把 Azure「Work」應用程式的用戶端識別碼填進 <b>crm/config.js</b>。</p><p>想先試用，可以開測試模式，資料只會存在這台裝置。</p><a class="btn" href="?test">先用測試模式</a>`); return; }
   try { await Drive.init(); } catch (e) { console.warn(e); showGate(`<p>登入元件載入失敗，請重新整理。</p><div class="err">${esc(e.message || e)}</div>`); return; }
