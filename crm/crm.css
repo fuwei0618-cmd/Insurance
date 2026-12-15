@@ -1248,7 +1248,7 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .qzillg div{margin-top:4px}.qzillg div b{display:block;font-size:11.5px;color:#8A6A3A}
 .qzillg .rule{background:#FFF;border-radius:8px;padding:6px 8px;margin-top:6px}
 
-.qzpc{margin-top:14px}.qzpc .qzsubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qzpc{margin-top:8px}
 
 /* iPhone：輸入框字小於 16px 時點進去會自動放大、畫面卡在放大狀態，所以手機一律 16px */
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]),textarea,select{font-size:16px!important}}
@@ -1257,3 +1257,9 @@ details.cfb>summary{cursor:pointer;margin-bottom:4px}
 .kvlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.kvit{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card,#fff)}.kvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kvt{white-space:pre-wrap;margin-top:4px;line-height:1.6}.kvn{margin-top:4px;color:var(--accent-ink,#4a6b3a);font-size:14px}
 body.kbopen .ov{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding-bottom:0}body.kbopen .ovbody{padding-bottom:40px}
 .qzsenior{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F6EFE2;border:1px solid #E5D6B8;border-radius:12px;padding:8px 14px;margin:0 0 12px}.qzsenior b{color:#8A5A1F}
+/* 總覽一頁放得下：產險放到金三角下面（左欄），右欄標題不再直排 */
+.qzleft{display:flex;flex-direction:column;min-width:0}
+.qzpc .qzsubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}.qzpc .qzsub+.qzsub{border-left:0;padding-left:0}
+.qzk2{white-space:nowrap}
+.qzsb .qzband>header{flex-wrap:wrap;row-gap:2px}.qzsb .qzband>header>div{flex:1 0 100%}.qzband>header b{white-space:nowrap}.qzsb .qzband>header .qzm{margin-left:auto}
+.qzsenior{padding:5px 12px;margin:0 0 8px}.qzsenior .btn{padding:3px 10px}
