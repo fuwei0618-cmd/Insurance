@@ -1335,3 +1335,6 @@ a.dmtile{text-decoration:none}
 .ccard header{padding-bottom:2px;margin-bottom:2px}
 .ccard header b{font-size:15px}.ccard b{font-size:14px}.ccard .cbig b{font-size:18px}
 .calcnote{margin-top:8px;font-size:12px}
+
+.qzuwmix{background:#EEF3F7;border-color:#C9D8E4}.qzuwmix b{color:#3E6F96}
+@media (prefers-color-scheme:dark){.qzuwmix{background:#24303A;border-color:#34485A}}
