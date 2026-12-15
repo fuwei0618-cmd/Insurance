@@ -2435,10 +2435,11 @@ function qzFit() { // 練習總覽：金三角＋右欄一頁放得下，放不�
 }
 addEventListener('resize', () => { if (S.view === 'quiz' || S.view === 'dm') qzFit(); });
 const QZ_CUR = { WWBWWC: '美元', WZC: '美元', LX4: '外幣', ICA: '外幣' }; // 幣別小標籤：美元是主推，練習時一眼分得出來
+const QZ_TOPIC = { 癌症: /癌/, 重疾: /重大傷病|特定傷病|重大疾病|心肌梗塞|腦中風|冠狀動脈/ }; // 主題混合抓題的關鍵字
 const qzSenior = (code, s) => /^樂/.test((s && s.name) || '') || code === 'DCD'; // 樂系列（高齡專區）：商品名「樂」開頭，原本的分類也照樣在
 function qzScope(key) { // all｜cat:防癌｜set:DQB｜col:DQB:0（欄）｜ct:DQB:0:規格（欄裡的題型）｜cg:DQB:0:規格:1（每 5 題一組）
   const A = qzAll(), [k, a, b, c, d] = key.split(':');
-  if (k === 'all') return A; if (k === 't') return A.filter((x) => qzT(x.q) === a); /* 跨商品同一題型（核保・體況混合） */ if (k === 'senior') { const M = Object.fromEntries(qzSets()); return A.filter((x) => qzSenior(x.code, M[x.code])); } if (k === 'band') { const M = Object.fromEntries(qzSets()); return A.filter((x) => qzLayer(M[x.code]).b === a); } if (k === 'set') return A.filter((x) => x.code === a);
+  if (k === 'all') return A; if (k === 't') return A.filter((x) => qzT(x.q) === a); /* 跨商品同一題型（核保・體況混合） */ if (k === 'topic') { const M = Object.fromEntries(qzSets()), re = QZ_TOPIC[a]; return A.filter((x) => qzLayer(M[x.code]).k === a || (re && re.test(x.q.q + ' ' + x.q.exp))); } /* 主題混合：該類商品＋其他商品裡相關的題目（例：儲蓄險的癌症給付） */ if (k === 'senior') { const M = Object.fromEntries(qzSets()); return A.filter((x) => qzSenior(x.code, M[x.code])); } if (k === 'band') { const M = Object.fromEntries(qzSets()); return A.filter((x) => qzLayer(M[x.code]).b === a); } if (k === 'set') return A.filter((x) => x.code === a);
   const C = A.filter((x) => x.code === a && qzC(x.q) === +b); if (k === 'col') return C;
   const T = C.filter((x) => qzT(x.q) === c); return k === 'cg' ? T.slice(+d * 5, +d * 5 + 5) : T;
 }
@@ -2530,7 +2531,7 @@ function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金�
   const tot = qzStat(qzFilt(qzAll())), none = sets.filter(([, s]) => qzLayer(s).b === 'none');
   return `${PG}<div class="qzhd"><h1>練習</h1><span class="qzm">${sets.length} 張商品（${sets.filter(([, s]) => s.qs.length).length} 張有題目）・${tot.n} 題 ${qzPct(tot)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="all|0|總測驗">▶ 總測驗</button><button class="btn sm" data-qzrun="all|1|總隨機">🔀 總隨機</button><button class="btn sm" data-act="qzrep">📊 成績單</button><button class="btn sm" data-act="qzimp">匯入題庫</button></span></div>
   ${(() => { const sn = sets.filter(([c, s]) => qzSenior(c, s)), st = qzStat(qzFilt(qzScope('senior'))); return sn.length ? `<div class="qzsenior"><b>樂系列・高齡專區</b><span class="sub">${sn.map(([c, s]) => esc(s.name)).join('、')}　${st.n} 題 ${st.n ? qzPct(st) : '（還沒有題目）'}</span><span style="flex:1"></span>${st.n ? `<button class="btn sm pri" data-qzrun="senior|0|樂系列高齡專區">▶ 混合測驗</button><button class="btn sm" data-qzrun="senior|1|樂系列高齡專區・隨機">🔀 隨機</button>` : ''}</div>` : ''; })()}
-  ${(() => { const st = qzStat(qzFilt(qzScope('t:核保'))), n = new Set(qzScope('t:核保').map((x) => x.code)).size; return st.n ? `<div class="qzsenior qzuwmix"><b>核保・體況混合</b><span class="sub">${n} 張商品的核保題混在一起　${st.n} 題 ${qzPct(st)}</span><span style="flex:1"></span><button class="btn sm pri" data-qzrun="t:核保|1|核保・體況混合">🔀 混合測驗</button></div>` : ''; })()}
+  ${(() => { const mix = [['t:核保', '核保・體況'], ['topic:癌症', '癌症主題'], ['topic:重疾', '重疾主題']].map(([k, l]) => [k, l, qzStat(qzFilt(qzScope(k)))]).filter(([, , st]) => st.n); return mix.length ? `<div class="qzsenior qzuwmix"><b>跨商品混合</b><span class="sub">核保題、同主題的題目（含其他商品裡相關的，例如儲蓄險的癌症給付）混在一起隨機考</span><span style="flex:1"></span>${mix.map(([k, l, st]) => `<button class="btn sm pri" data-qzrun="${k}|1|${l}混合">🔀 ${l} <small>${st.n} 題</small></button>`).join('')}</div>` : ''; })()}
    ${contHTML}<div class="qztools">${qzTopHTML()}<span class="seg2 qzsort">${[['term', '定期／終身'], ['fee', '保費'], ['weak', '最弱優先']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</span></div>
    <div class="qztri"><div class="qzleft"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzpc">${band('pc', '')}</div></div><div class="qzsb">${band('life', '')}${band('save', '')}${band('inv', '')}${none.length ? band('none', '') : ''}</div></div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
@@ -2542,6 +2543,7 @@ const DM_SRC = {
   DCC: [['字體適中', '../docs/DCC/dm.pdf', '2026-10'], ['字體放大', '../docs/DCC/dm-big.pdf', '2026-10']], SC2: [['DM', '../docs/SC2/dm.pdf', '2026-10']],
   LCC: [['6 頁版', '../docs/LCC/dm.pdf', '2026-10'], ['2 頁版', '../docs/LCC/dm-2p.pdf', '2026-10']], DQB: [['DM', '../docs/DQB/dm.pdf', '2026-10'], ['摯愛防癌專案', '../docs/DQB/plan.pdf', '2026-10']],
   WWBWWC: [['DM', '../docs/WWBWWC/dm.pdf', '']],
+  DQ1: [['DM', '../docs/DQ1/dm.pdf', '']], FMC: [['DM', '../docs/FMC/dm.pdf', ''], ['豪好康愛專案', '../docs/FMC/plan.pdf', '2026-10']], MFB: [['DM', '../docs/MFB/dm.pdf', ''], ['豪好康愛專案', '../docs/MFB/plan.pdf', '2026-10']], DPC: [['DM', '../docs/DPC/dm.pdf', '']], ZCO: [['DM', '../docs/ZCO/dm.pdf', '']],
   CV4: [['DM', '../docs/CV4/dm.pdf', '']], WV4: [['DM', '../docs/WV4/dm.pdf', ''], ['買足夠更好', '../docs/WV4/plan.pdf', '2026-10']], FG3: [['DM', '../docs/FG3/dm.pdf', '']], FG4: [['DM', '../docs/FG4/dm.pdf', '']], FPAFPC: [['DM', '../docs/FPAFPC/dm.pdf', ''], ['20 萬專案', '../docs/FPAFPC/plan.pdf', ''], ['雙實拜訪函', '../docs/FPAFPC/visit.pdf', '']],
   ID6: [['官網 DM', DM_OFF + 'investment-vl/ID6_DM.pdf', '']], LX4: [['官網 DM', DM_OFF + 'investment-vl/LX4_DM.pdf', '']], FBC: [['官網 DM', DM_OFF + 'investment-vul/FBC_DM.pdf', '']], GU6: [['官網 DM', DM_OFF + 'investment-va/GU6_DM.pdf', '']], ICA: [['官網 DM', DM_OFF + 'investment-va/ICA_DM.pdf', '']]
 };
