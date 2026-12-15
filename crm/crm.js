@@ -697,8 +697,8 @@ function kbFit() {
   const keep = (el) => { // 游標那一行保持在看得到的地方
     const body = el.closest('.ovbody'); if (!body) return;
     const er = el.getBoundingClientRect(), br = body.getBoundingClientRect();
-    if (el.tagName === 'TEXTAREA' && el.selectionStart >= el.value.length - 1) { if (er.bottom > br.bottom - 12) body.scrollTop += er.bottom - br.bottom + 24; }
-    else if (er.top < br.top || er.top > br.bottom - 60) body.scrollTop += er.top - br.top - br.height / 3;
+    if (el.tagName === 'TEXTAREA') { if (el.selectionStart >= el.value.length - 1 && er.bottom > br.bottom - 12) body.scrollTop += er.bottom - br.bottom + 24; else if (er.top > br.bottom - 60) body.scrollTop += er.top - br.top - br.height / 3; }
+    else if (er.top < br.top || er.bottom > br.bottom - 12) body.scrollTop += er.top - br.top - br.height / 3;
   };
   document.addEventListener('focusin', (e) => { const el = e.target; if (el.matches && el.matches('.ov input, .ov textarea')) setTimeout(() => keep(el), 350); });
   document.addEventListener('input', (e) => { const el = e.target; if (el.matches && el.matches('.ov textarea')) requestAnimationFrame(() => keep(el)); });
@@ -2227,7 +2227,7 @@ function openStepEditor(cat) {
   $('stSave').onclick = () => { const list = [...new Set($('stText').value.split('\n').map((x) => x.trim()).filter(Boolean))]; setSteps(cat, list); ov.innerHTML = ''; App.render(); toast('常用步驟已更新'); };
   setTimeout(() => $('stText')?.focus(), 50);
 }
-function fitNote(el) { if (el.dataset.manual) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+function fitNote(el) { if (el.dataset.manual) return; const sc = el.closest('.ovbody, .detail, main') || document.scrollingElement, top = sc.scrollTop, wy = scrollY; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; if (sc.scrollTop !== top) sc.scrollTop = top; if (scrollY !== wy) scrollTo(scrollX, wy); } // 量高度時畫面會暫時變短、捲動位置被歸零，量完把位置還原，才不會跳回最上面
 function fitNotes() { document.querySelectorAll('textarea.tlnote, textarea.grow').forEach(fitNote); }
 const tlSorted = (c) => (c.timeline || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.at || '').localeCompare(a.at || ''));
 const latestStep = (c) => tlSorted(c)[0];
