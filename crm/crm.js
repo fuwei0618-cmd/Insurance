@@ -2383,7 +2383,7 @@ const QZ_BANDS = [['top', '頂層', '長照・失能', '#7A5BA6'], ['mid', '中�
 const QZ_SUB = [['長照', 'top', '長照'], ['特定疾病', 'top', '特定疾病'], ['重疾', 'mid', '重大傷病'], ['癌症', 'mid', '癌症'], ['日額手術', 'low', '日額・手術'], ['意外', 'low', '意外'], ['實支', 'low', '實支實付'], ['壽險', 'life', '壽險'], ['儲蓄', 'save', '儲蓄壽險'], ['鑫超樂享', 'inv', '鑫超樂享人生'], ['月月享溢', 'inv', '月月享溢'], ['月月泰富', 'inv', '月月泰富'], ['新溢起愛', 'inv', '新溢起愛'], ['變額壽險', 'inv', '變額壽險'], ['變額萬能', 'inv', '變額萬能壽險'], ['變額年金', 'inv', '變額年金'], ['投資型', 'inv', '投資型'], ['車險', 'pc', '車險'], ['住宅', 'pc', '住宅'], ['旅遊', 'pc', '旅遊'], ['寵物', 'pc', '寵物'], ['商業', 'pc', '開店・商業'], ['團險', 'pc', '團險'], ['產險', 'pc', '其他產險']]; // 底層由左到右：日額、意外、實支;
 const QZ_ALIAS = { 防癌: '癌症', 醫療: '實支', 重大傷病: '重疾', 失能: '長照', 儲蓄壽險: '儲蓄', 投資: '投資型', 汽車: '車險', 機車: '車險', 住火: '住宅', 火險: '住宅', 旅綜: '旅遊', 旅平: '旅遊', 寵物險: '寵物', 開店: '商業' };
 const QZ_SERIES = ['鑫超樂享', '月月享溢', '月月泰富', '新溢起愛']; // 投資型照商品名稱開頭分系列，系列裡再分變額壽險／變額年金
-const qzShort = (n) => String(n || '').replace(/^(鑫超樂享人生|月月享溢|月月泰富)/, '') || n; // 系列裡的小卡只寫後半（變額壽險、外幣變額年金…）
+const qzShort = (n) => String(n || '').replace(/^(鑫超樂享人生|月月享溢|月月泰富)(外幣)?變額/, '$2') || n; // 系列裡只寫「壽險」「年金」 // 系列裡的小卡只寫後半（變額壽險、外幣變額年金…）
 const qzKinds = (L2, tile, pair) => { // 系列裡分變額壽險／年金；台幣、外幣同名的兩張併成一張卡兩顆按鈕（省空間）
   const k = (x) => (/年金/.test(x[1].name) ? '年金' : '壽險'), ser = L2.some(([, x]) => QZ_SERIES.includes(x.cat));
   const row = (a) => { const out = [], used = new Set(); a.forEach((x) => { if (used.has(x[0])) return; const y = pair && a.find((z) => z !== x && !used.has(z[0]) && (z[1].name === x[1].name.replace('外幣', '') || x[1].name === z[1].name.replace('外幣', ''))); if (y) { const [tw, fx] = /外幣/.test(x[1].name) ? [y, x] : [x, y]; used.add(x[0]); used.add(y[0]); out.push(pair(tw, fx)); } else { used.add(x[0]); out.push(tile(x)); } }); return `<div class="qztiles">${out.join('')}</div>`; };
@@ -2578,8 +2578,7 @@ function calcHTML() {
   const res = (p, yrs) => { const rate = R.years[yrs]?.[C.sex]?.[C.age]; if (!rate) return { na: `${C.age} 歲不能投保 ${yrs} 年期` };
     const r = calcWW(rate, (p.m === 'y' ? p.v * 10000 : p.v * 10000 / yrs) / fx, yrs); return r || { na: '預算不到最低保額 1 萬美元' }; };
   const lines = (r, yrs) => r.na ? `<div class="na">${r.na}</div>` : `<div class="cbig">保障 <b>${w(r.S * fx)}</b><small>${usd(r.S)}</small></div>
-      <div>年繳 <b>${w(r.n * fx)}</b> <small>${usd(r.n)}・折 ${r.d}%</small></div><div>${yrs} 年總繳 <b>${w(r.n * yrs * fx)}</b></div>
-      <div>特傷（含癌）另給 <b>${w(r.S * fx / 10)}</b> <small>第 1 年 5%</small></div>`;
+      <div>年繳 <b>${w(r.n * fx)}</b> <small>${usd(r.n)}・折 ${r.d}%</small></div><div>總繳 <b>${w(r.n * yrs * fx)}</b>　特傷另給 <b>${w(r.S * fx / 10)}</b></div>`;
   const card = (p, yrs) => { const r = res(p, yrs);
     const head = p.m === 'y' ? `<b>年存 ${p.v} 萬</b>${p.v <= 12 ? `<small>月存 ${w(p.v * 10000 / 12)}</small>` : ''}` : `<b>總存 ${p.v} 萬</b><small>年存 ${w(p.v * 10000 / yrs)}</small>`;
     return `<div class="ccard"><header>${head}</header>${lines(r, yrs)}</div>`; };
@@ -2594,8 +2593,8 @@ function calcHTML() {
   else { const y = +tab; body = `<h3 class="calch">以年存為主</h3><div class="cgrid">${[6, 12, 50, 100].map((v) => card({ m: 'y', v }, y)).join('')}</div>
    <h3 class="calch">以總存為主</h3><div class="cgrid">${[50, 100, 400, 800].map((v) => card({ m: 't', v }, y)).join('')}</div>`; }
   return `<div class="qzpage${qzWide() ? ' wide' : ''} calcpage"><div class="qzhd"><h1>試算</h1><span class="qzm">美愛康泰</span><span class="qzbtns"><button class="btn sm" data-act="qzimp">匯入費率檔</button></span></div>
-   ${inputs}${tabs}${body}
-   <div class="sub calcnote">台幣金額＝美元 × 匯率，只是參考。美愛康泰限年繳，月存只是換算。已含自動轉帳 1% 和高保費折減。保額以每千美元為單位，最高 330 萬美元。解約金、增值回饋分享金要用公司建議書系統。</div>
+   <div class="calctop">${inputs}${tabs}</div>${body}
+   <div class="sub calcnote">台幣＝美元 × 匯率，僅供參考。限年繳，月存只是換算。已含自動轉帳 1%、高保費折減。特傷另給＝保額 10%（第 1 年 5%）。解約金、增值回饋分享金看建議書系統。</div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
 }
 function uwHTML() {

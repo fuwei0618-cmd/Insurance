@@ -1321,3 +1321,17 @@ a.dmtile{text-decoration:none}
 @media (max-width:900px){.cgrid{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){.ccard .cbig b{font-size:18px}}
 @media (max-width:560px){.cgrid{grid-template-columns:1fr}}
+
+/* 台幣／外幣卡不換行；試算一頁放得下 */
+.qztile.qzpair{flex-wrap:nowrap;white-space:nowrap}.qztile.qzpair .qztn{overflow:visible}
+.calcpage .qzhd{margin-bottom:4px}
+.calctop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:2px}
+.calctop .calcin{margin:0}.calctop .calctabs{margin:0}
+.calcpage .calcin input{padding:4px 8px}
+.calctabs .btn{padding:5px 14px}
+.calch{font-size:14px;margin:8px 0 5px}
+.cgrid{gap:8px}
+.ccard{padding:7px 11px;font-size:13px;line-height:1.55}
+.ccard header{padding-bottom:2px;margin-bottom:2px}
+.ccard header b{font-size:15px}.ccard b{font-size:14px}.ccard .cbig b{font-size:18px}
+.calcnote{margin-top:8px;font-size:12px}
