@@ -2542,7 +2542,7 @@ const DM_SRC = {
   DCC: [['字體適中', '../docs/DCC/dm.pdf', '2026-10'], ['字體放大', '../docs/DCC/dm-big.pdf', '2026-10']], SC2: [['DM', '../docs/SC2/dm.pdf', '2026-10']],
   LCC: [['6 頁版', '../docs/LCC/dm.pdf', '2026-10'], ['2 頁版', '../docs/LCC/dm-2p.pdf', '2026-10']], DQB: [['DM', '../docs/DQB/dm.pdf', '2026-10'], ['摯愛防癌專案', '../docs/DQB/plan.pdf', '2026-10']],
   WWBWWC: [['DM', '../docs/WWBWWC/dm.pdf', '']],
-  CV4: [['DM', '../docs/CV4/dm.pdf', '']], WV4: [['DM', '../docs/WV4/dm.pdf', '']], FG3: [['DM', '../docs/FG3/dm.pdf', '']], FG4: [['DM', '../docs/FG4/dm.pdf', '']], FPAFPC: [['DM', '../docs/FPAFPC/dm.pdf', '']],
+  CV4: [['DM', '../docs/CV4/dm.pdf', '']], WV4: [['DM', '../docs/WV4/dm.pdf', ''], ['買足夠更好', '../docs/WV4/plan.pdf', '2026-10']], FG3: [['DM', '../docs/FG3/dm.pdf', '']], FG4: [['DM', '../docs/FG4/dm.pdf', '']], FPAFPC: [['DM', '../docs/FPAFPC/dm.pdf', ''], ['20 萬專案', '../docs/FPAFPC/plan.pdf', ''], ['雙實拜訪函', '../docs/FPAFPC/visit.pdf', '']],
   ID6: [['官網 DM', DM_OFF + 'investment-vl/ID6_DM.pdf', '']], LX4: [['官網 DM', DM_OFF + 'investment-vl/LX4_DM.pdf', '']], FBC: [['官網 DM', DM_OFF + 'investment-vul/FBC_DM.pdf', '']], GU6: [['官網 DM', DM_OFF + 'investment-va/GU6_DM.pdf', '']], ICA: [['官網 DM', DM_OFF + 'investment-va/ICA_DM.pdf', '']]
 };
 const DM_IMG = { B94: 4, CV4: 4, DQ1: 2, FG3: 6, FG4: 6, FMC: 4, LDALDB: 2, MFB: 4, VSC: 6, VSD: 6, WV4: 4, ZCO: 4, DX4: 2, CCA: 2, WZC: 2, DPC: 4 }; // 官網版圖片頁數（docs/manifest.json）
