@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DM</title>
+<style>
+  body{margin:0;background:#EDE8DC;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;color:#2B2A24}
+  .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 14px;background:#FBF7EE;border-bottom:1px solid #E9E1CF;z-index:2}
+  .bar b{flex:1;font-size:16px}
+  .bar button{font:inherit;font-size:15px;padding:7px 16px;border-radius:9px;border:1px solid #C9BFA6;background:#fff;cursor:pointer}
+  .bar button.pri{background:#2F7D5B;color:#fff;border-color:#2F7D5B}
+  .note{font-size:12.5px;color:#7a735f;padding:6px 14px}
+  main{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px}
+  main img{width:min(900px,100%);height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  @media print{
+    @page{margin:0}
+    body{background:#fff}.bar,.note{display:none}
+    main{padding:0;gap:0}
+    main img{width:100%;box-shadow:none;break-after:page;page-break-after:always}
+    main img:last-child{break-after:auto;page-break-after:auto}
+  }
+</style>
+</head>
+<body>
+<div class="bar"><b id="t">DM</b><button onclick="history.length>1?history.back():close()">關閉</button><button class="pri" onclick="print()">列印</button></div>
+<div class="note">官網版 DM，可能不是最新版。</div>
+<main id="m"></main>
+<script>
+  const q = new URLSearchParams(location.search), c = (q.get('c') || '').replace(/[^A-Za-z0-9]/g, ''), n = Math.min(20, Math.max(0, +q.get('n') || 0));
+  document.getElementById('t').textContent = (q.get('t') || c) + '　DM';
+  document.title = (q.get('t') || c) + ' DM';
+  const m = document.getElementById('m');
+  for (let i = 1; i <= n; i++) { const im = new Image(); im.src = `../docs/${c}/dm/${String(i).padStart(2, '0')}.webp`; im.alt = `第 ${i} 頁`; m.appendChild(im); }
+</script>
+</body>
+</html>
