@@ -762,6 +762,36 @@ function kqRowHTML(k, q) { // 客戶頁：一題一列，點選＋自己打字
   const a = (k.clues || {})[q.id] || {}, sel = (a.sel || []).map((x) => x[0]), hints = (a.sel || []).map((x) => x[1]).filter(Boolean);
   return `<div class="kq"><div class="kqh"><b>${esc(q.title)}</b>${kqxHTML(q)} <span class="kqask">${cfEm(q.ask || '')}</span></div><div class="kqo">${q.opts.map(([l]) => `<button class="tag sm${sel.includes(l) ? ' on' : ''}" data-kq="${q.id}" data-ko="${esc(l)}">${esc(l)}</button>`).join('')}<input class="kqn" data-kqn="${q.id}" value="${esc(a.note || '')}" placeholder="其他／補充"></div>${hints.length ? `<div class="kqhint">見面可聊：${hints.map(esc).join('；')}</div>` : ''}</div>`;
 }
+const kVisits = (k) => (k.visits || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+const kLastVisit = (k) => kVisits(k)[0];
+function kVisitHTML(k) { // 記錄分頁：拜訪紀錄，一次拜訪一筆
+  const vs = kVisits(k);
+  return `<details class="sec" data-dk="kvisit" open><summary><h2 style="display:inline">拜訪紀錄</h2> <span class="sub">${vs.length ? `${vs.length} 次・最近 ${fmtDay(vs[0].date)}` : '還沒拜訪過'}</span></summary>
+   <div class="kvlist">${vs.map((v) => `<div class="kvit"><div class="kvh"><b>${fmtDay(v.date)}</b>${v.place ? `<span class="sub">${esc(v.place)}</span>` : ''}${(v.gifts || []).map((g) => `<span class="pill">${esc(g)}</span>`).join('')}<span style="flex:1"></span><button class="linkbtn" data-kvedit="${v.id}">修改</button><button class="linkbtn" data-kvdel="${v.id}">刪除</button></div>${v.talk ? `<div class="kvt">${esc(v.talk)}</div>` : ''}${v.next ? `<div class="kvn">下一步：${esc(v.next)}</div>` : ''}</div>`).join('')}</div>
+   <button class="btn sm pri" data-act="kvadd">＋ 記一次拜訪</button></details>`;
+}
+function openVisitForm(k, v) {
+  const isNew = !v; v = v ? { ...v } : { id: uid(), date: localDay(), place: '', gifts: [], talk: '', next: '' };
+  const G = ['年曆', '禮物', '資料', '保單健檢'];
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${isNew ? '記一次拜訪' : '修改拜訪紀錄'} · ${esc(k.name || '')}</h2><button class="btn" id="kvX">取消</button><button class="btn pri" id="kvS">儲存</button></div>
+  <div class="ovbody" style="flex-direction:column;max-width:620px;margin:0 auto;width:100%">
+   <div class="grid2"><label class="f">日期<input type="date" id="kv_date" value="${esc(v.date)}"></label><label class="f">地點<input id="kv_place" value="${esc(v.place)}" placeholder="例如：家裡、公司、咖啡廳"></label></div>
+   <div class="f"><span>帶了什麼</span><div class="tags" id="kv_g">${G.map((g) => `<button type="button" class="tag${v.gifts.includes(g) ? ' on' : ''}" data-g="${g}">${v.gifts.includes(g) ? '✓ ' : ''}${g}</button>`).join('')}</div></div>
+   <label class="f">聊了什麼<textarea id="kv_talk" class="grow" rows="5" placeholder="例如：女兒明年結婚；想了解長照；對美元保單有興趣">${esc(v.talk)}</textarea></label>
+   <label class="f">下一步<input id="kv_next" value="${esc(v.next)}" placeholder="例如：一月初帶建議書再去一次"></label>
+   <label class="f">下次聯絡（會出現在名單的「下次」）<input type="date" id="kv_nd" value="${esc(k.nextDate || '')}"></label>
+  </div></div>`;
+  fitNotes();
+  $('kv_g').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const on = b.classList.toggle('on'); b.textContent = (on ? '✓ ' : '') + b.dataset.g; };
+  $('kvX').onclick = () => (ov.innerHTML = '');
+  $('kvS').onclick = () => {
+    v.date = $('kv_date').value || localDay(); v.place = $('kv_place').value.trim(); v.talk = $('kv_talk').value.trim(); v.next = $('kv_next').value.trim();
+    v.gifts = [...$('kv_g').querySelectorAll('.tag.on')].map((b) => b.dataset.g);
+    k.visits = [...(k.visits || []).filter((x) => x.id !== v.id), v]; k.met = true; if (!k.visitDate) k.visitDate = v.date;
+    if ($('kv_nd').value !== (k.nextDate || '')) k.nextDate = $('kv_nd').value;
+    Vault.put('calls', k); ov.innerHTML = ''; App.render(); toast(isNew ? '已記下這次拜訪' : '已修改');
+  };
+}
 function kqAnswersHTML(k) { // 記錄分頁：問卷答案（題目改過或刪掉也照樣留著）
   const C = Object.entries(k.clues || {}).filter(([, a]) => (a.sel || []).length || a.note); if (!C.length) return '';
   return `<div class="sec kqans"><h2>問到的線索</h2>${C.map(([, a]) => `<div><b>${esc(a.t || '')}</b>：${(a.sel || []).map((x) => esc(x[0]) + (x[1] ? `<span class="sub">（${esc(x[1])}）</span>` : '')).join('、')}${a.note ? `${(a.sel || []).length ? '；' : ''}${esc(a.note)}` : ''}</div>`).join('')}</div>`;
@@ -1099,7 +1129,7 @@ function callTableHTML() {
      <td class="sub">${lk}${esc(k.no || '')}${jump ? '<span class="kjump" title="序號比上一位小">↰</span>' : ''}</td><td><b>${esc(k.name || '未填')}</b> ${(k.tags || []).map((t) => `<span class="pill p-go">${esc(t)}</span>`).join('')}${badges}</td><td>${esc(kArea(k))}</td><td>${k.level ? `<b class="lvl lv-${esc(k.level)}">${esc(k.level)}</b>` : ''}</td><td>${hhCell}</td>
      <td><span class="kdots">${dot(sl['上午'], '上午')}${dot(sl['下午'], '下午')}${dot(sl['晚上'], '晚上')}</span></td><td><span class="kprog">${pg}</span></td>
      <td>${l ? `${esc(l.result)}<span class="sub"> ${fmtDay(l.date).slice(5)}</span>` : ''}</td><td>${gf ? `<span class="kg kg-${gf}">${gf === '要' ? `要 ${esc(k.giftQty)} 份` : gf}</span>` : ''}</td><td>${klmBtn(k)}</td>
-     <td>${k.visitDate ? fmtDay(k.visitDate).slice(5) : pg === '已排訪' ? '✓' : ''}</td><td>${k.met ? '✓' : ''}</td><td class="knote">${esc((k.note || l?.note || '').slice(0, 40))}</td></tr>`; }).join('');
+     <td>${k.visitDate ? fmtDay(k.visitDate).slice(5) : pg === '已排訪' ? '✓' : ''}</td><td>${kLastVisit(k) ? fmtDay(kLastVisit(k).date).slice(5) + ((k.visits || []).length > 1 ? `<span class="sub"> ×${k.visits.length}</span>` : '') : k.met ? '✓' : ''}</td><td class="knote">${esc((k.note || l?.note || '').slice(0, 40))}</td></tr>`; }).join('');
   const tableHTML = KG ? callGiftSheetHTML(list, gev, gevs) : `<div class="ktablewrap"><table class="ktable${E ? ' editing' : ''}"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${list.length ? '' : '<div class="empty">沒有符合的對象。</div>'}</div>`;
   const fsum = [S.q.trim() && '搜尋「' + S.q.trim() + '」', S.kfun && S.kfun !== '名單' && S.kfun, S.kprog !== '全部' && S.kprog, S.klv !== '全部' && S.klv, S.kmark !== '全部' && S.kmark, S.kar !== '全部' && S.kar].filter(Boolean);
   return `<div class="colhead${S.kfold ? ' kfolded' : ''}"><h1>服務件總表 <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="seg2"><button class="btn sm${KG ? '' : ' pri'}" data-kview="prog">進度</button><button class="btn sm${KG ? ' pri' : ''}" data-kview="gift">🎁 送禮</button></span><span class="seg2">${[['call', '撥打順序'], ['no', '序號'], ['addr', '地址'], ...(all.some((k) => k.ord2 != null) ? [['co', '公司順序']] : []), ['hh', '家戶']].map(([v, l]) => `<button class="btn sm${S.ksort === v ? ' pri' : ''}" data-ksort="${v}">${l}</button>`).join('')}</span>${KG ? '' : `<button class="btn${E ? ' pri' : ''}" data-act="kedit">${E ? '✓ 改好了' : '✎ 直接修改'}</button>`}<button class="btn" data-act="kfold">${S.kfold ? '▾ 展開篩選' : '▴ 收起篩選'}</button><button class="btn" data-act="klist">‹ 名單</button><details class="kmore"><summary class="btn">⋯ 更多</summary><div class="kmenu"><button class="btn" data-act="cflow">流程（可印 A4）</button><button class="btn" data-act="importcalls">匯入名單</button><button class="btn" data-act="kphoto">📷 拍照新增</button><button class="btn" data-act="newcall">＋ 新增一位</button><button class="btn" data-act="ktagimp">名單加標籤</button><button class="btn" data-act="korder">匯入另一種排序</button></div></details>${(() => { const r = kRound(), left = kQueue().filter((k) => !kInRound(k)).length; return `<button class="btn" data-act="knewround" title="這一輪打過的人先不再帶，按這裡開始下一輪">第 ${r.n} 輪・剩 ${left} 位</button>${r.n > 1 && String(r.start).slice(0, 10) >= new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10) ? `<button class="btn" data-act="kundoround" title="不小心按到下一輪，按這裡回去">← 回第 ${r.n - 1} 輪</button>` : ''}`; })()}<button class="btn pri" data-act="kstart">📞 開始打電話</button></span></h1>
@@ -1228,7 +1258,7 @@ function callDetailHTML() { // 一張「這通電話」卡從上點到下；很�
    <label class="f">備註／線索<textarea id="kf_note" class="grow" data-kf="note" rows="2" placeholder="例：LINE 說要 2 本；最近換工作；女兒要結婚…">${esc(k.note)}</textarea></label>
    <div class="grid2"><label class="f">下次聯絡<span class="kndt"><input type="date" id="kf_nextDate" data-kf="nextDate" value="${esc(k.nextDate)}"><input type="time" id="kf_nextTime" data-kf="nextTime" value="${esc(k.nextTime || '')}"></span><span class="knq">${[['m30', '30 分鐘後'], ['m60', '1 小時後'], ['eve', '今晚 7 點']].map(([d, l]) => `<button type="button" class="tag sm" data-knext="${d}">${l}</button>`).join('')}${[[1, '明天'], [3, '3 天後'], [7, '1 週後'], [14, '2 週後'], [30, '1 個月後']].map(([d, l]) => `<button type="button" class="tag sm" data-knext="${d}">${l}</button>`).join('')}${k.nextDate ? '<button type="button" class="linkbtn" data-knext="0">清除</button>' : ''}</span>${k.nextTime && k.nextDate === localDay() ? `<span class="sub">${k.nextTime > nowHM() ? `${esc(k.nextTime)} 前撥打會先跳過他；時間到會跳提醒（畫面要開著）` : `已到 ${esc(k.nextTime)}，可以回撥了`}</span>` : k.nextDate && k.nextDate > localDay() ? '<span class="sub">到這天之前，撥打時會先跳過他</span>' : ''}</label><label class="f">約訪日期<input type="date" id="kf_visitDate" data-kf="visitDate" value="${esc(k.visitDate)}"></label></div>
    <div class="actions kcardgo"><button class="tag${k.met ? ' on' : ''}" data-kchk="met">${k.met ? '✓ ' : ''}已見面</button><span style="flex:1"></span>${S.kcalling ? '<button class="btn pri" data-act="knext">下一位 ›</button>' : ''}</div></div>
-  ${kTab() === 'call' ? kCallMoreHTML() : `${kqAnswersHTML(k)}${kSvcSectionHTML(k)}
+  ${kTab() === 'call' ? kCallMoreHTML() : `${kVisitHTML(k)}${kqAnswersHTML(k)}${kSvcSectionHTML(k)}
   <details class="sec" data-dk="kdata"><summary><h2 style="display:inline">資料</h2> <span class="sub">聯絡、功課、家戶</span></summary><div class="grid2">
    <label class="f">手機<input id="kf_phone" data-kf="phone" inputmode="tel" value="${esc(k.phone)}"></label>
    <label class="f">住家電話<input id="kf_home" data-kf="home" inputmode="tel" value="${esc(k.home)}"></label>
@@ -2951,6 +2981,8 @@ app.addEventListener('click', async (e) => {
   if (d.ksvcv) { const k = curCall(); const [rid, i] = d.ksvcv.split(':'); const f = (k?.services || []).find((x) => x.id === rid)?.files?.[+i]; if (f) kSvcView(f); return; }
   if (d.knext != null) { const k = curCall(); if (k) { if (/^m\d+$|^eve$/.test(d.knext)) { const t = d.knext === 'eve' ? (() => { const x = new Date(); x.setHours(19, 0, 0, 0); return x; })() : new Date(Date.now() + +d.knext.slice(1) * 6e4); k.nextDate = localDay(t); k.nextTime = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); Vault.put('calls', k); App.render(); toast(`${fmtDay(k.nextDate).slice(5)} ${k.nextTime} 回撥，時間到會跳提醒`); return; }
     const n = +d.knext; k.nextDate = n ? localDay(new Date(Date.now() + n * 864e5)) : ''; k.nextTime = ''; Vault.put('calls', k); App.render(); toast(n ? `下次聯絡：${fmtDay(k.nextDate)}，之前撥打會先跳過` : '已清除下次聯絡'); } return; }
+  if (d.kvedit) { const k = curCall(), v = k && (k.visits || []).find((x) => x.id === d.kvedit); if (v) openVisitForm(k, v); return; }
+  if (d.kvdel) { const k = curCall(); if (k && armConfirm(b, '再按一次刪除')) { k.visits = (k.visits || []).filter((x) => x.id !== d.kvdel); Vault.put('calls', k); App.render(); } return; }
   if (d.kvs) { const k = curCall(); if (k) { const a = new Set(k.visitSlots || []); a.has(d.kvs) ? a.delete(d.kvs) : a.add(d.kvs); k.visitSlots = VSLOTS.filter((v) => a.has(v)); Vault.put('calls', k); App.render(); } return; }
   if (d.kgw != null) { const k = curCall(); if (k) { k.giftWith = d.kgw || ''; if (k.giftWith) { k.giftTbd = false; k.giftQty = ''; k.giftSkip = false; } Vault.put('calls', k); kgSync(k); App.render(); } return; }
   if (d.kq) { const k = curCall(); if (!k) return; const q = clueQ().qs.find((x) => x.id === d.kq), C = k.clues = k.clues || {}, a = C[d.kq] = C[d.kq] || { t: q?.title || '', sel: [], note: '' };
@@ -3097,6 +3129,7 @@ app.addEventListener('click', async (e) => {
       if (['已接・聊過', '約訪成功'].includes(S.kres)) { const all = calls(), g = callHouseholds(all).get(hhKey(k)) || []; g.filter((o) => o.id !== k.id && !o.other && ['未打', '未接'].includes(callProg(o))).forEach((o) => { o.logs = [...(o.logs || []), { id: uid(), date: localDay(), at: new Date().toISOString(), result: '同戶已聯絡', note: `跟 ${k.name || '同戶'} 講過`, via: k.id }]; Vault.put('calls', o); hn++; }); }
       S.kres = ''; const goNext = b?.dataset.next && S.kcalling; App.render(); toast((goNext ? '已記錄' : S.kcalling ? '已記錄，按上面「下一位 ›」繼續' : '已記錄') + (hn ? `；同戶 ${hn} 位也標成已聯絡` : '')); if (goNext) kStartCalling(k.id); break;
     }
+    case 'kvadd': { const k = curCall(); if (k) openVisitForm(k, null); break; }
     case 'tocliient': { const k = curCall(); if (!k) break; let cl = clients().find((x) => x.name === k.name && k.name); if (!cl) cl = Vault.put('clients', { name: k.name, phone: k.phone, note: [k.source, k.note].filter(Boolean).join('\n'), docs: [] }); k.clientId = cl.id; Vault.put('calls', k); App.render(); toast(`已轉成客戶「${cl.name || '未填姓名'}」`); break; }
     case 'delcall': if (armConfirm(b, '再按一次確定刪除')) { Vault.del('calls', S.ksel); S.ksel = null; S.showDetail = false; App.render(); } break;
     case 'newtpl': { const ch = S.tplGroup !== '全部' ? S.tplGroup : 'LINE', tg = GROUPS.find((x) => x.name === S.tg); const n = Vault.put('notes', { kind: 'tpl', line: S.nline || '通用', group: ch, channels: [ch], cat: S.tplCat !== '全部' ? S.tplCat : tg?.cats[0] || '', title: '', body: '', images: [] }); editNote(n.id, true); break; }
