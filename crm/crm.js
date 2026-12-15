@@ -689,6 +689,20 @@ function kMarkSms(k, title) { // 「已傳簡訊」記在這通電話上；還�
   if (cl) { cl.sms = title || '簡訊'; Vault.put('calls', k); }
 }
 // 手機「上一頁」：開了全螢幕視窗時多記一筆瀏覽紀錄，按返回或左滑就關掉視窗，不會離開工作手冊
+// iPad／iPhone 鍵盤：全螢幕視窗的高度跟著「鍵盤上面看得到的範圍」縮，打字的地方才不會被鍵盤蓋住
+function kbFit() {
+  const vv = window.visualViewport; if (!vv) return;
+  const set = () => { const r = document.documentElement.style; r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); document.body.classList.toggle('kbopen', innerHeight - vv.height > 120); };
+  vv.addEventListener('resize', set); vv.addEventListener('scroll', set); set();
+  const keep = (el) => { // 游標那一行保持在看得到的地方
+    const body = el.closest('.ovbody'); if (!body) return;
+    const er = el.getBoundingClientRect(), br = body.getBoundingClientRect();
+    if (el.tagName === 'TEXTAREA' && el.selectionStart >= el.value.length - 1) { if (er.bottom > br.bottom - 12) body.scrollTop += er.bottom - br.bottom + 24; }
+    else if (er.top < br.top || er.top > br.bottom - 60) body.scrollTop += er.top - br.top - br.height / 3;
+  };
+  document.addEventListener('focusin', (e) => { const el = e.target; if (el.matches && el.matches('.ov input, .ov textarea')) setTimeout(() => keep(el), 350); });
+  document.addEventListener('input', (e) => { const el = e.target; if (el.matches && el.matches('.ov textarea')) requestAnimationFrame(() => keep(el)); });
+}
 let OVH = false;
 function ovWatch() {
   new MutationObserver(() => { const open = !!ov.innerHTML.trim(); if (open && !OVH) { OVH = true; history.pushState({ ov: 1 }, ''); } else if (!open && OVH) { OVH = false; if (history.state && history.state.ov) history.back(); } }).observe(ov, { childList: true });
@@ -4436,7 +4450,7 @@ function openTrash() {
 }
 
 async function boot() {
-  ovWatch();
+  ovWatch(); kbFit();
   gateLoading('載入中…');
   if (!CFG.CLIENT_ID && !MOCK) { showGate(`<p>還差一步：把 Azure「Work」應用程式的用戶端識別碼填進 <b>crm/config.js</b>。</p><p>想先試用，可以開測試模式，資料只會存在這台裝置。</p><a class="btn" href="?test">先用測試模式</a>`); return; }
   try { await Drive.init(); } catch (e) { console.warn(e); showGate(`<p>登入元件載入失敗，請重新整理。</p><div class="err">${esc(e.message || e)}</div>`); return; }
