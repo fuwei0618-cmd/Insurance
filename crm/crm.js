@@ -2422,6 +2422,7 @@ function qzFit() { // 練習總覽：金三角＋右欄一頁放得下，放不�
   if (h > avail && avail > 200) el.style.zoom = Math.max(0.7, avail / h).toFixed(3);
 }
 addEventListener('resize', () => { if (S.view === 'quiz') qzFit(); });
+const QZ_CUR = { WWBWWC: '美元', WZC: '美元', LX4: '外幣', ICA: '外幣' }; // 幣別小標籤：美元是主推，練習時一眼分得出來
 const qzSenior = (code, s) => /^樂/.test((s && s.name) || '') || code === 'DCD'; // 樂系列（高齡專區）：商品名「樂」開頭，原本的分類也照樣在
 function qzScope(key) { // all｜cat:防癌｜set:DQB｜col:DQB:0（欄）｜ct:DQB:0:規格（欄裡的題型）｜cg:DQB:0:規格:1（每 5 題一組）
   const A = qzAll(), [k, a, b, c, d] = key.split(':');
@@ -2508,7 +2509,7 @@ function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金�
   const st = (code) => qzStat(qzFilt(qzScope('set:' + code)));
   const sorter = (a, b) => S.qzSort === 'fee' ? (+a[1].fee || 1e12) - (+b[1].fee || 1e12) : S.qzSort === 'weak' ? st(a[0]).star - st(b[0]).star : ((a[1].term === '終身') - (b[1].term === '終身')) || a[0].localeCompare(b[0]);
   const tile = ([code, s]) => { const all = s.qs.length, t = st(code), done = all ? qzStat(qzScope('set:' + code)).done : 0;
-    return `<div class="qztile${all ? '' : ' nq'}" role="button" tabindex="0" data-qzopenset="${esc(code)}" title="${esc(code + ' ' + (s.name || ''))}${all ? `：${all} 題，做過 ${done}` : '：還沒有題目'}"><span class="qzk2">${esc(code)}</span><span class="qztn">${esc(s.name || '')}</span>${all ? `<span class="qzts">${t.wrong ? `<b class="qzbad">錯${t.wrong}</b>` : done ? t.star + '%' : all + '題'}</span><i class="qzbarx"><i style="width:${Math.round(done / all * 100)}%"></i></i>` : ''}</div>`; };
+    return `<div class="qztile${all ? '' : ' nq'}" role="button" tabindex="0" data-qzopenset="${esc(code)}" title="${esc(code + ' ' + (s.name || ''))}${all ? `：${all} 題，做過 ${done}` : '：還沒有題目'}"><span class="qzk2">${esc(code)}</span><span class="qztn">${esc(s.name || '')}</span>${QZ_CUR[code] ? `<span class="qzcur${QZ_CUR[code] === '美元' ? ' usd' : ''}">${QZ_CUR[code]}</span>` : ''}${all ? `<span class="qzts">${t.wrong ? `<b class="qzbad">錯${t.wrong}</b>` : done ? t.star + '%' : all + '題'}</span><i class="qzbarx"><i style="width:${Math.round(done / all * 100)}%"></i></i>` : ''}</div>`; };
   const band = (bk, cls) => { const [, n, sub, c] = QZ_BANDS.find((x) => x[0] === bk), list = sets.filter(([, s]) => qzLayer(s).b === bk).sort(sorter), BL = qzFilt(qzScope('band:' + bk)), bs = qzStat(BL);
     const subs = QZ_SUB.filter((x) => x[1] === bk).map((x) => [x[2], list.filter(([, s]) => qzLayer(s).sub === x[2])]).filter(([, L2]) => L2.length), multi = subs.length > 1;
     const body = !list.length ? '<span class="qzemp">還沒有商品</span>' : multi ? `<div class="qzsubs" style="--n:${subs.length}">${subs.map(([sn, L2]) => `<div class="qzsub" style="--k:${L2.length + 1}"><small>${sn}</small><div class="qztiles">${L2.map(tile).join('')}</div></div>`).join('')}</div>` : `<div class="qztiles">${list.map(tile).join('')}</div>`;

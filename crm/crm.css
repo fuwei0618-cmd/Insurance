@@ -1263,3 +1263,4 @@ body.kbopen .ov{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);padding-bo
 .qzk2{white-space:nowrap}
 .qzsb .qzband>header{flex-wrap:wrap;row-gap:2px}.qzsb .qzband>header>div{flex:1 0 100%}.qzband>header b{white-space:nowrap}.qzsb .qzband>header .qzm{margin-left:auto}
 .qzsenior{padding:5px 12px;margin:0 0 8px}.qzsenior .btn{padding:3px 10px}
+.qzcur{font-size:10.5px;font-weight:700;border-radius:5px;padding:0 5px;line-height:16px;background:#E8EEF4;color:#46627E;white-space:nowrap}.qzcur.usd{background:#2F6B4F;color:#fff}
