@@ -1302,3 +1302,22 @@ a.dmtile{text-decoration:none}
 .calct tbody th{white-space:nowrap}.calct .camt{display:inline-flex;margin-right:4px}
 .calcadd{margin-top:2px}.calcadd .btn{width:auto!important;height:auto}
 @media (max-width:700px){.calct tbody th{width:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.calct tbody th .seg2{margin:0}}
+
+/* 台幣／外幣併成一張卡 */
+.qztile.qzpair{gap:5px;flex-wrap:wrap;cursor:default}
+.qzpbt{font:inherit;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--lc);background:transparent;color:var(--lc);cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.qzpbt.fx{border-style:dashed}.qzpbt:hover{background:var(--lc);color:#fff}.qzpbt i{font-style:normal;opacity:.75;font-size:10.5px}
+.qzpbt.nq{opacity:.55}
+/* 試算：分頁、卡片 */
+.calctabs{display:flex;gap:8px;margin:0 0 6px}
+.calch{font-size:15px;margin:14px 0 8px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ccard{background:var(--qz);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7}
+.ccard header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:4px;margin-bottom:4px}
+.ccard header b{font-size:16px}.ccard header small{color:var(--muted)}
+.ccard b{font-size:15px}.ccard small{color:var(--muted);margin-left:4px}
+.ccard .cbig b{font-size:20px;color:#2F7D5B}.ccard .na{color:var(--muted)}
+.calct td .na{color:var(--muted)}
+@media (max-width:900px){.cgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.ccard .cbig b{font-size:18px}}
+@media (max-width:560px){.cgrid{grid-template-columns:1fr}}
