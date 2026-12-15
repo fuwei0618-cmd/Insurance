@@ -782,6 +782,7 @@ function openVisitForm(k, v) {
    <label class="f">下次聯絡（會出現在名單的「下次」）<input type="date" id="kv_nd" value="${esc(k.nextDate || '')}"></label>
   </div></div>`;
   fitNotes();
+  $('kv_talk').oninput = (e) => fitNote(e.target);
   $('kv_g').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const on = b.classList.toggle('on'); b.textContent = (on ? '✓ ' : '') + b.dataset.g; };
   $('kvX').onclick = () => (ov.innerHTML = '');
   $('kvS').onclick = () => {
