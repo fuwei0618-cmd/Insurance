@@ -2466,11 +2466,11 @@ const QZ_CATALOG = [ // 商品目錄（公開的商品名稱和代號；題目�
   ['CV4', '新實全心意PLUS', '實支', '一年期'], ['WV4', '超實在', '實支', '一年期'], ['FG3', '倍愛醫靠 A 型', '實支', '定期'], ['FG4', '倍愛醫靠 B 型', '實支', '定期'], ['FPAFPC', '點實成金', '實支', '終身'],
   ['ZCO', '新鍾心滿福', '重疾', '定期'], ['SC2', '樂鍾心', '重疾', '定期'], ['DQ1', 'IN康愛', '癌症', '定期'], ['FMC', '好康愛', '癌症', '定期'], ['MFB', '豪康愛', '癌症', '定期'], ['DPC', '醫護康愛', '癌症', '定期'], ['DQB', '樂康愛', '癌症', '定期'],
   ['VSC', '安心守護 A 型', '長照', '終身'], ['VSD', '安心守護 B 型', '長照', '終身'], ['LCC', '樂齡守護', '長照', '定期'], ['LDALDB', '睛智守護', '特定疾病', '定期'],
-  ['DX4', 'IN享愛', '壽險', '定期'], ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'], ['WWBWWC', '美愛康泰', '儲蓄', '終身'],
+  ['CCA', '繽利101', '儲蓄', '終身'], ['WZC', '豪美利101', '儲蓄', '終身'], ['WWBWWC', '美愛康泰', '儲蓄', '終身'],
   ['ID6', '鑫超樂享人生變額壽險', '鑫超樂享', '終身'], ['LX4', '鑫超樂享人生外幣變額壽險', '鑫超樂享', '終身'], ['GU6', '鑫超樂享人生變額年金', '鑫超樂享', ''], ['ICA', '鑫超樂享人生外幣變額年金', '鑫超樂享', ''], ['EQA', '月月享溢變額壽險', '月月享溢', '終身'], ['EQB', '月月享溢變額年金', '月月享溢', ''], ['FQA', '月月泰富變額壽險', '月月泰富', '終身'], ['FQB', '月月泰富變額年金', '月月泰富', ''], ['FBC', '新溢起愛變額萬能壽險', '新溢起愛', '終身'],
   ['強制險', '汽機車強制險', '車險', '一年期'], ['任意險', '汽車任意險', '車險', '一年期'], ['泰安心', '住家綜合保險', '住宅', '一年期'], ['住火', '住宅火災地震險', '住宅', '一年期'], ['旅綜', '旅遊綜合保險', '旅遊', ''], ['寵物險', '寵物保險', '寵物', '一年期'], ['頭家壓箱保', '開店火災＋公共意外', '商業', '一年期'], ['團險', '員工團體保險', '團險', '一年期']];
 // 產險：國泰產險，代號用常用簡稱（產險沒有壽險那種商品代號）
-// 樂順心（DTF／DTG）已停售，不放；銀行保代專屬、網路投保專屬的投資型不能賣，不放
+// 樂順心（DTF／DTG）已停售、IN享愛（DX4）2026-10-26 停售，不放；銀行保代專屬、網路投保專屬的投資型不能賣，不放
 function qzSets() { // 目錄商品＋匯入的題庫合在一起；題庫裡有填的名稱、分類會蓋過目錄
   const B = qzBank(), out = [], seen = new Set();
   QZ_CATALOG.forEach(([code, name, cat, term]) => { const b = B.sets[code] || {}; seen.add(code); out.push([code, { ...b, name: b.name || name, cat: b.cat && !(QZ_SERIES.includes(cat) && /^(變額|投資型)/.test(b.cat)) ? b.cat : cat, term: b.term || term, qs: b.qs || [] }]); });
@@ -2633,6 +2633,7 @@ function dmHTML() {
     return `<section class="qzband ${cls}" style="--lc:${c}"><header><div><b>${n}</b><small>${sub}</small></div></header>${body}</section>`; };
   const have = sets.filter(([c, s]) => dmList(c, s.name).length).length;
   return `<div class="qzpage${qzWide() ? ' wide' : ''} dmpage"><div class="qzhd"><h1>DM</h1><span class="qzm">${have} / ${sets.length} 張有 DM・點商品開 DM，用瀏覽器列印</span></div>
+   <a class="dmle5" href="le5.html" target="_blank" rel="noopener"><b>樂系列・高齡專區</b><span>樂齡醫療險 5 大商品・一頁總表</span><i>開啟列印</i></a>
    <div class="sub dmnote">虛線框＝還沒有 DM。「官網版」是官網抓的，可能不是最新版；最新版放進電腦的商品資料夾，再請 Claude 換上來。分享給客戶時要傳完整 DM。</div>
    <div class="qztri"><div class="qzleft"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzpc">${band('pc', '')}</div></div><div class="qzsb">${band('life', '')}${band('save', '')}${band('inv', '')}</div></div></div>`;
 }

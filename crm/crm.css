@@ -1352,3 +1352,6 @@ a.dmtile{text-decoration:none}
 .bdform textarea{width:100%;font-size:16px}.bdmsgs{display:flex;gap:6px;margin:4px 0}
 @media (prefers-color-scheme:dark){.bdrow.today{background:#3A2A1E}}
 @media (max-width:600px){.bdrow{flex-wrap:wrap}.bdn{flex-basis:calc(100% - 80px)}}
+
+.dmle5{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:9px 14px;border:1px solid #cfe0c4;background:#f1f6ec;border-radius:12px;color:#2d5a37;text-decoration:none}
+.dmle5 b{font-size:14px}.dmle5 span{flex:1;font-size:13px}.dmle5 i{font-style:normal;font-size:12px;padding:3px 10px;border-radius:999px;background:#2f7a3e;color:#fff}
