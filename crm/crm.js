@@ -2506,7 +2506,7 @@ function qzFit() { // 練習總覽：金三角＋右欄一頁放得下，放不�
 }
 addEventListener('resize', () => { if (S.view === 'quiz' || S.view === 'dm') qzFit(); });
 const QZ_CUR = { WWBWWC: '美元', WZC: '美元', LX4: '外幣', ICA: '外幣' }; // 幣別小標籤：美元是主推，練習時一眼分得出來
-const QZ_TOPIC = { 癌症: /癌/, 重疾: /重大傷病|特定傷病|重大疾病|心肌梗塞|腦中風|冠狀動脈/ }; // 主題混合抓題的關鍵字
+const QZ_TOPIC = { 年齡: /承保年齡|投保年齡/, 癌症: /癌/, 重疾: /重大傷病|特定傷病|重大疾病|心肌梗塞|腦中風|冠狀動脈/ }; // 主題混合抓題的關鍵字
 const qzSenior = (code, s) => /^樂/.test((s && s.name) || '') || code === 'DCD'; // 樂系列（高齡專區）：商品名「樂」開頭，原本的分類也照樣在
 function qzScope(key) { // all｜cat:防癌｜set:DQB｜col:DQB:0（欄）｜ct:DQB:0:規格（欄裡的題型）｜cg:DQB:0:規格:1（每 5 題一組）
   const A = qzAll(), [k, a, b, c, d] = key.split(':');
@@ -2602,7 +2602,7 @@ function qzListHTML(sets, PG, contHTML) { // 商品總覽：照國泰保障金�
   const tot = qzStat(qzFilt(qzAll())), none = sets.filter(([, s]) => qzLayer(s).b === 'none');
   return `${PG}<div class="qzhd"><h1>練習</h1><span class="qzm">${sets.length} 張商品（${sets.filter(([, s]) => s.qs.length).length} 張有題目）・${tot.n} 題 ${qzPct(tot)}</span><span class="qzbtns"><button class="btn sm pri" data-qzrun="all|0|總測驗">▶ 總測驗</button><button class="btn sm" data-qzrun="all|1|總隨機">🔀 總隨機</button><button class="btn sm" data-act="qzrep">📊 成績單</button><button class="btn sm" data-act="qzimp">匯入題庫</button></span></div>
   ${(() => { const sn = sets.filter(([c, s]) => qzSenior(c, s)), st = qzStat(qzFilt(qzScope('senior'))); return sn.length ? `<div class="qzsenior"><b>樂系列・高齡專區</b><span class="sub">${sn.map(([c, s]) => esc(s.name)).join('、')}　${st.n} 題 ${st.n ? qzPct(st) : '（還沒有題目）'}</span><span style="flex:1"></span>${st.n ? `<button class="btn sm pri" data-qzrun="senior|0|樂系列高齡專區">▶ 混合測驗</button><button class="btn sm" data-qzrun="senior|1|樂系列高齡專區・隨機">🔀 隨機</button>` : ''}</div>` : ''; })()}
-  ${(() => { const mix = [['t:核保', '核保・體況'], ['topic:癌症', '癌症主題'], ['topic:重疾', '重疾主題']].map(([k, l]) => [k, l, qzStat(qzFilt(qzScope(k)))]).filter(([, , st]) => st.n); return mix.length ? `<div class="qzsenior qzuwmix"><b>跨商品混合</b><span class="sub">核保題、同主題的題目（含其他商品裡相關的，例如儲蓄險的癌症給付）混在一起隨機考</span><span style="flex:1"></span>${mix.map(([k, l, st]) => `<button class="btn sm pri" data-qzrun="${k}|1|${l}混合">🔀 ${l} <small>${st.n} 題</small></button>`).join('')}</div>` : ''; })()}
+  ${(() => { const mix = [['t:核保', '核保・體況'], ['topic:年齡', '承保年齡'], ['topic:癌症', '癌症主題'], ['topic:重疾', '重疾主題']].map(([k, l]) => [k, l, qzStat(qzFilt(qzScope(k)))]).filter(([, , st]) => st.n); return mix.length ? `<div class="qzsenior qzuwmix"><b>跨商品混合</b><span class="sub">核保題、同主題的題目（含其他商品裡相關的，例如儲蓄險的癌症給付）混在一起隨機考</span><span style="flex:1"></span>${mix.map(([k, l, st]) => `<button class="btn sm pri" data-qzrun="${k}|1|${l}混合">🔀 ${l} <small>${st.n} 題</small></button>`).join('')}</div>` : ''; })()}
    ${contHTML}<div class="qztools">${qzTopHTML()}<span class="seg2 qzsort">${[['term', '定期／終身'], ['fee', '保費'], ['weak', '最弱優先']].map(([k, l]) => `<button class="btn sm${(S.qzSort || 'term') === k ? ' pri' : ''}" data-qzsort="${k}">${l}</button>`).join('')}</span></div>
    <div class="qztri"><div class="qzleft"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzpc">${band('pc', '')}</div></div><div class="qzsb">${band('life', '')}${band('save', '')}${band('inv', '')}${none.length ? band('none', '') : ''}</div></div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
