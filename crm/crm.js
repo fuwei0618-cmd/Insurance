@@ -1521,11 +1521,82 @@ function gcyToEvent(t) {
   if (!ev) { ev = Vault.put('gevents', { name, note: '', items: [] }); toast('已建立「' + name + '」'); }
   S.gcycle = false; S.gev = ev.id; S.gedit = !(ev.items || []).length; App.render();
 }
+/* ================= 生日小卡：客戶生日快到了，做一張電子小卡傳 LINE ================= */
+const BD_MSGS = ['新的一歲，祝你身體健康、平安順心，每天都有好心情！',
+  '謝謝你一直以來的信任，祝你新的一年健康、快樂、萬事如意。',
+  '今天是屬於你的日子！願你被溫柔對待，所求皆如願。',
+  '今天記得好好犒賞自己，祝福你和家人平安健康、幸福滿滿。'];
+const BD_STYLES = [['cake', '暖暖蛋糕'], ['flower', '花朵'], ['simple', '簡約米白'], ['night', '星空']];
+function bdInfo(c, today = new Date()) { // 下一次生日：還有幾天、會滿幾歲
+  const m = String(c.birthday || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null;
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let next = new Date(t0.getFullYear(), +m[2] - 1, +m[3]); if (next < t0) next = new Date(t0.getFullYear() + 1, +m[2] - 1, +m[3]);
+  return { y: +m[1], mo: +m[2], d: +m[3], days: Math.round((next - t0) / 864e5), age: next.getFullYear() - +m[1], year: next.getFullYear() };
+}
+const bdCall = (name) => { const n = String(name || '').trim(); return n.length === 3 ? n.slice(1) : n; }; // 三個字的名字預設叫後兩個字
+function bdayHTML() {
+  const list = clients().map((c) => [c, bdInfo(c)]).filter(([, b]) => b), win = S.bdWin || 60;
+  const shown = (win === 'all' ? list : list.filter(([, b]) => b.days <= win)).sort((a, b) => a[1].days - b[1].days || a[0].name.localeCompare(b[0].name, 'zh-Hant'));
+  const sent = (c, b) => (c.bdSent || {})[b.year];
+  const row = ([c, b]) => `<div class="bdrow${sent(c, b) ? ' done' : ''}${b.days === 0 ? ' today' : ''}"><div class="bdd"><b>${b.mo}/${b.d}</b><small>${b.days === 0 ? '🎉 今天' : b.days === 1 ? '明天' : b.days + ' 天後'}</small></div>
+    <div class="bdn"><b>${esc(c.name)}</b><span class="sub">滿 ${b.age} 歲${sent(c, b) ? `・✓ ${sent(c, b).slice(5).replace('-', '/')} 已傳` : ''}</span></div>
+    <button class="btn sm pri" data-bdcard="${c.id}">🎂 做小卡</button><button class="btn sm${sent(c, b) ? ' pri' : ''}" data-bdsent="${c.id}">${sent(c, b) ? '✓ 已傳' : '標已傳'}</button><button class="btn sm ghost" data-bdopen="${c.id}">資料</button></div>`;
+  return `<div class="colhead"><h1>生日小卡 <span style="display:flex;gap:6px"><button class="btn" data-act="bdoff">← 回送禮</button></span></h1>
+   <div class="chips">${[[7, '7 天內'], [30, '30 天內'], [60, '60 天內'], ['all', '全部']].map(([k, l]) => `<button class="chip${win === k ? ' on' : ''}" data-bdwin="${k}">${l} <span class="cnt">${k === 'all' ? list.length : list.filter(([, b]) => b.days <= k).length}</span></button>`).join('')}</div></div>
+   <div class="sub" style="margin:-4px 0 10px">只列有填生日的客戶（共 ${list.length} 位）。小卡是問候，不提保單、不推商品。</div>
+   ${shown.length ? `<div class="bdlist">${shown.map(row).join('')}</div>` : `<div class="empty">${list.length ? '這段期間沒有人生日。' : '客戶資料都還沒填生日。到客戶資料頁填「生日」就會出現在這裡。'}</div>`}`;
+}
+function bdDraw(cv, o) { // 畫小卡：1080×1350（IG／LINE 直式）
+  const W = 1080, H = 1350, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const F = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', FS = '"Noto Serif TC","PMingLiU","Songti TC",serif';
+  const P = { cake: ['#FFF4E6', '#E0793B', '#5A3A22', '#F6C8A0'], flower: ['#FDF0F3', '#D45D7E', '#4E3640', '#F7C6D3'], simple: ['#FAF6EE', '#A8873C', '#3A352B', '#E9DFC8'], night: ['#1E2A4A', '#F3D27A', '#F4F1EA', '#33456F'] }[o.style] || ['#FFF4E6', '#E0793B', '#5A3A22', '#F6C8A0'];
+  const [bg, acc, ink, soft] = P; x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const dot = (cx, cy, r, c) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = c; x.fill(); };
+  if (o.style === 'night') { let sd = 7; const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280); for (let i = 0; i < 140; i++) dot(rnd() * W, rnd() * H, rnd() * 2.6 + 0.6, `rgba(255,255,240,${0.3 + rnd() * 0.6})`); dot(W - 190, 190, 80, '#F3D27A'); dot(W - 160, 170, 72, bg); }
+  if (o.style === 'flower') { const fl = (cx, cy, r, c) => { for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; dot(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r * 0.8, c); } dot(cx, cy, r * 0.6, '#FFE38A'); };
+    fl(130, 140, 46, soft); fl(250, 70, 30, '#F3A9BD'); fl(W - 140, 160, 52, '#F3A9BD'); fl(W - 260, 80, 28, soft); fl(110, H - 150, 50, '#F3A9BD'); fl(W - 120, H - 130, 44, soft); fl(W - 250, H - 60, 26, '#F3A9BD'); }
+  if (o.style === 'cake') { const cx = W / 2, by = 500; x.fillStyle = soft; x.fillRect(cx - 190, by, 380, 150); x.fillStyle = '#FFFFFF'; x.fillRect(cx - 190, by, 380, 34); x.fillStyle = acc; x.fillRect(cx - 230, by + 150, 460, 20);
+    for (let i = -2; i <= 2; i++) { x.fillStyle = ['#F2A65A', '#E0793B', '#7FB3A6', '#E0793B', '#F2A65A'][i + 2]; x.fillRect(cx + i * 66 - 8, by - 80, 16, 80); dot(cx + i * 66, by - 98, 14, '#FFC94A'); dot(cx + i * 66, by - 102, 7, '#FFF3C4'); }
+    for (let i = 0; i < 22; i++) { const left = i % 2 === 0, cx = left ? 50 + (i * 37) % 150 : W - 50 - (i * 53) % 150; dot(cx, 60 + (i * 97) % 560, 9, [acc, '#7FB3A6', '#F2C14E', soft][i % 4]); } }
+  if (o.style === 'simple') { x.strokeStyle = acc; x.lineWidth = 3; x.strokeRect(60, 60, W - 120, H - 120); x.lineWidth = 1; x.strokeRect(78, 78, W - 156, H - 156); }
+  x.textAlign = 'center'; x.fillStyle = acc;
+  const cake = o.style === 'cake', top = cake ? 290 : 470;
+  x.font = `600 46px ${F}`; x.fillText('Happy Birthday', W / 2, top - 140);
+  x.font = `700 120px ${o.style === 'simple' || o.style === 'night' ? FS : F}`; x.fillText('生日快樂', W / 2, top);
+  if (!cake) { x.fillRect(W / 2 - 60, top + 60, 120, 4); }
+  x.fillStyle = ink; x.font = `700 76px ${F}`; x.fillText(o.call || '', W / 2, cake ? 800 : 690);
+  const wrap = (t, maxW) => { const out = []; String(t || '').split('\n').forEach((para) => { let line = ''; [...para].forEach((ch) => { if (x.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; }); out.push(line); }); return out; };
+  x.font = `400 48px ${F}`; const lines = wrap(o.msg, W - 240).slice(0, 6); let y = cake ? 910 : 810;
+  lines.forEach((l) => { x.fillText(l, W / 2, y); y += 72; });
+  if (o.sign) { x.fillStyle = acc; x.font = `500 40px ${F}`; x.fillText(o.sign, W / 2, H - 140); }
+}
+function openBdCard(c) {
+  const b = bdInfo(c) || { year: new Date().getFullYear() }; let sign = ''; try { sign = localStorage.getItem('crm-bdsign') || ''; } catch (e) { }
+  const o = { style: S.bdStyle || 'cake', call: bdCall(c.name), msg: BD_MSGS[Math.floor(Math.random() * BD_MSGS.length)], sign };
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>🎂 ${esc(c.name)} 的生日小卡</h2><button class="btn" id="bdX">關閉</button><button class="btn" id="bdCopy">複製文字</button><button class="btn pri" id="bdShare">分享圖片</button></div>
+   <div class="ovbody bdwrap"><div class="bdprev"><canvas id="bdCv"></canvas></div><div class="bdform">
+    <div class="f">樣式<div class="seg2">${BD_STYLES.map(([k, l]) => `<button class="btn sm${o.style === k ? ' pri' : ''}" data-bdst="${k}">${l}</button>`).join('')}</div></div>
+    <label class="f">稱呼<input id="bdCall" value="${esc(o.call)}"></label>
+    <div class="f">祝福語 <span class="sub">點一句換，也可以自己改</span><div class="bdmsgs">${BD_MSGS.map((m, i) => `<button class="btn sm ghost" data-bdmsg="${i}">${i + 1}</button>`).join('')}</div><textarea id="bdMsg" rows="5">${esc(o.msg)}</textarea></div>
+    <label class="f">署名 <span class="sub">會記住，例如「國泰人壽 ○○ 敬上」</span><input id="bdSign" value="${esc(o.sign)}" placeholder="你的名字"></label>
+    <label class="chk"><input type="checkbox" id="bdMark" checked> 分享後標記「今年已傳」</label></div></div></div>`;
+  const cv = $('bdCv'), redraw = () => bdDraw(cv, o); redraw();
+  ov.querySelectorAll('[data-bdst]').forEach((bt) => bt.onclick = () => { o.style = S.bdStyle = bt.dataset.bdst; ov.querySelectorAll('[data-bdst]').forEach((z) => z.classList.toggle('pri', z === bt)); redraw(); });
+  ov.querySelectorAll('[data-bdmsg]').forEach((bt) => bt.onclick = () => { o.msg = $('bdMsg').value = BD_MSGS[+bt.dataset.bdmsg]; redraw(); });
+  $('bdCall').oninput = (e) => { o.call = e.target.value; redraw(); };
+  $('bdMsg').oninput = (e) => { o.msg = e.target.value; redraw(); };
+  $('bdSign').oninput = (e) => { o.sign = e.target.value; try { localStorage.setItem('crm-bdsign', o.sign); } catch (er) { } redraw(); };
+  const mark = () => { if (!$('bdMark')?.checked) return; const cc = Vault.get('clients', c.id); if (!cc) return; cc.bdSent = { ...(cc.bdSent || {}), [b.year]: localDay() }; Vault.put('clients', cc); };
+  $('bdX').onclick = () => { ov.innerHTML = ''; App.render(); };
+  $('bdCopy').onclick = async () => { const t = `${o.call}，生日快樂！${o.msg}${o.sign ? '\n' + o.sign : ''}`; try { await navigator.clipboard.writeText(t); toast('已複製祝福文字'); } catch (e) { toast('複製失敗，請手動選取'); } };
+  $('bdShare').onclick = () => cv.toBlob(async (bl) => { if (!bl) return; await shareOrSave([new File([bl], `生日快樂_${c.name}.png`, { type: 'image/png' })]); mark(); }, 'image/png');
+}
 function giftsHTML() {
+  if (S.gbday) return bdayHTML();
   if (S.gcycle) return gcycleHTML();
   const evs = gevents(); if (!evs.some((x) => x.id === S.gev)) S.gev = evs[0]?.id || null; const ev = Vault.get('gevents', S.gev);
   if (ev) calls().filter((k) => kgWants(k) && !giftsOf(ev.id).some((g) => g.who?.type === 'call' && g.who.id === k.id)).forEach((k) => kgRec(k.id)); // 之前勾了「要」但還沒進送禮表的，補進來
-  const head = `<div class="colhead"><h1>送禮專區 <span style="display:flex;gap:6px"><button class="btn" data-act="gcyon">📅 年度週期</button><button class="btn" data-act="newgevent">＋ 新活動</button></span></h1>
+  const head = `<div class="colhead"><h1>送禮專區 <span style="display:flex;gap:6px"><button class="btn" data-act="bdon">🎂 生日小卡${(() => { const n = clients().filter((c) => { const b = bdInfo(c); return b && b.days <= 7 && !(c.bdSent || {})[b.year]; }).length; return n ? ` <span class="bdbadge">${n}</span>` : ''; })()}</button><button class="btn" data-act="gcyon">📅 年度週期</button><button class="btn" data-act="newgevent">＋ 新活動</button></span></h1>
    <div class="chips">${evs.map((x) => `<button class="chip${x.id === S.gev ? ' on' : ''}" data-gev="${x.id}">${esc(x.name || '未命名')}</button>`).join('')}</div></div>`;
   if (!ev) return head + `<div class="empty">還沒有活動。按「＋ 新活動」，例如「2027 年曆」。年曆、中秋、拜訪、出國伴手禮都可以用，下一次可以從舊活動複製品項。</div>`;
   const cnt = giftCounts(ev), all = giftsOf(ev.id);
@@ -3065,6 +3136,10 @@ app.addEventListener('click', async (e) => {
   if (d.gimg) { giftItemImage(d.gimg); return; }
   if (d.gst) { S.gst = d.gst; App.render(); return; }
   if (d.gtog) { const g = Vault.get('gifts', d.gtog); if (!g) return; g.status = g.status === '已送' ? '預備' : '已送'; g.doneDate = g.status === '已送' ? localDay() : ''; Vault.put('gifts', g); App.render(); toast(g.status === '已送' ? '已標成已送' : '改回預備'); return; }
+  if (d.bdwin) { S.bdWin = d.bdwin === 'all' ? 'all' : +d.bdwin; App.render(); return; } // 生日小卡
+  if (d.bdcard) { const c = Vault.get('clients', d.bdcard); if (c) openBdCard(c); return; }
+  if (d.bdsent) { const c = Vault.get('clients', d.bdsent), bi = c && bdInfo(c); if (!bi) return; const m = { ...(c.bdSent || {}) }; if (m[bi.year]) delete m[bi.year]; else m[bi.year] = localDay(); c.bdSent = m; Vault.put('clients', c); App.render(); return; }
+  if (d.bdopen) { S.view = 'clients'; S.csel = d.bdopen; S.showDetail = true; S.gbday = false; App.render(); window.scrollTo(0, 0); return; }
   if (d.gopen) { const g = Vault.get('gifts', d.gopen); // 服務件、客戶：直接跳到他的資料頁；親友才打開送禮編輯
     if (g?.who?.type === 'call' && Vault.get('calls', g.who.id)) { S.view = 'calls'; S.ktable = false; S.kfromTable = false; S.ksel = g.who.id; S.showDetail = true; App.render(); window.scrollTo(0, 0); return; }
     if (g?.who?.type === 'client' && Vault.get('clients', g.who.id)) { S.view = 'clients'; S.csel = g.who.id; S.showDetail = true; App.render(); window.scrollTo(0, 0); return; }
@@ -3184,6 +3259,8 @@ app.addEventListener('click', async (e) => {
     case 'kedit': S.kedit = !S.kedit; App.render(); break;
     case 'rgaddcol': ringCol(''); break;
     case 'gcyon': S.gcycle = true; App.render(); break;
+    case 'bdon': S.gbday = true; S.gcycle = false; App.render(); window.scrollTo(0, 0); break;
+    case 'bdoff': S.gbday = false; App.render(); break;
     case 'gcypadd': { const d = gcyData(); d.pocket.push(['', '', '', '']); gcySave(d); App.render(); setTimeout(() => app.querySelector(`[data-gcyt="pocket|${d.pocket.length - 1}|0"]`)?.focus(), 30); break; }
     case 'gcyoff': S.gcycle = false; App.render(); break;
     case 'railtog': S.railMini = !S.railMini; try { localStorage.setItem('crm-railmini', S.railMini ? '1' : '0'); } catch (e) { } App.render(); break;
