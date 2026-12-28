@@ -1382,3 +1382,14 @@ a.dmtile{text-decoration:none}
 .lgdayh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 6px}.lgdayh b{margin-right:auto}
 .lgtypes{display:flex;gap:6px}
 @media (max-width:640px){.lgc{min-height:54px}.lgc span{font-size:0;height:6px;padding:0}}
+
+/* 核保重點：糖尿病併發症地圖 */
+.uwdm{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.uwdmc{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.uwdmh{display:flex;align-items:center;gap:6px}.uwdmh i{font-style:normal;font-size:18px}.uwdmh b{font-size:15px}
+.uwdmz{font-size:12.5px;color:var(--muted);line-height:1.5}
+.uwdmk{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.uwdmk span{font-size:12.5px;line-height:1.45;border-left:3px solid var(--k);padding-left:6px}
+.uwdmk span b{color:var(--k);margin-right:5px;font-size:12px}
+.uwdmleg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:8px 0}
+.uwdmleg span{display:inline-flex;align-items:center;gap:4px}.uwdmleg span::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--k)}

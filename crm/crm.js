@@ -2764,11 +2764,33 @@ function calcHTML() {
    <div class="sub calcnote">台幣＝美元 × 匯率，僅供參考。限年繳，月存只是換算。已含自動轉帳 1%、高保費折減。特傷另給＝保額 10%（第 1 年 5%）。解約金、增值回饋分享金看建議書系統。</div>
    <input type="file" id="qzFile" accept=".json,application/json" hidden></div>`;
 }
+const UW_DM_K = { 實支: '#2f6fb0', 日額: '#4f8fc0', 重疾: '#b5402e', 癌症: '#d9822b', 長照: '#7a4ea8', 失能: '#6b6b6b', 自費: '#a08a63' };
+const UW_DM = [
+  ['👁', '眼睛', '視網膜病變・白內障・青光眼・黃斑部病變', [['實支', '雷射、手術'], ['重疾', '睛智守護（眼睛退化，依條款）'], ['失能', '失明']]],
+  ['🦷', '口', '牙周病', [['自費', '多半不在保障內']]],
+  ['🫁', '呼吸', '肺炎・肺結核', [['日額', '住院'], ['實支', '住院雜費']]],
+  ['🫘', '腎臟', '腎病變・慢性腎臟病・尿毒症', [['重疾', '長期洗腎＝重大傷病'], ['實支', '住院'], ['長照', '體力差到失能時']]],
+  ['🧠', '腦', '腦梗塞・失智症', [['重疾', '腦中風後障礙（美智守護、樂鍾心等）'], ['長照', '失智、失能（美滿雙寶、樂齡守護）']]],
+  ['❤️', '心臟', '心肌梗塞・狹心症', [['重疾', '急性心肌梗塞（美利甘心、樂鍾心等）'], ['實支', '心導管、支架']]],
+  ['🎗', '癌症', '肝癌・胰臟癌・大腸癌', [['癌症', '癌症險（樂康愛、好康愛…）'], ['重疾', '美愛康泰特傷含癌症（重度）']]],
+  ['⚡', '神經', '神經病變・麻痺', [['實支', '治療'], ['失能', '嚴重時']]],
+  ['🦶', '腳', '壞疽・足部潰瘍', [['實支', '清創、住院'], ['失能', '截肢'], ['自費', '意外險不賠：這是生病，不是意外']]],
+  ['🩹', '皮膚', '皮膚感染', [['實支', '住院']]],
+  ['🚻', '泌尿', '泌尿道感染・排尿障礙・勃起障礙', [['實支', '住院'], ['自費', '勃起障礙多半自費']]],
+  ['🩸', '血管', '高血壓・周邊動脈疾病', [['實支', '血管手術'], ['重疾', '嚴重時看特定傷病條款']]],
+];
+function uwDmHTML() {
+  return `<div class="uwdm">${UW_DM.map(([ic, part, dz, cov]) => `<div class="uwdmc"><div class="uwdmh"><i>${ic}</i><b>${part}</b></div><div class="uwdmz">${dz}</div><div class="uwdmk">${cov.map(([k, t]) => `<span style="--k:${UW_DM_K[k]}"><b>${k}</b>${t}</span>`).join('')}</div></div>`).join('')}</div>
+   <div class="uwdmleg">${Object.entries(UW_DM_K).map(([k, c]) => `<span style="--k:${c}">${k}</span>`).join('')}</div>
+   <div class="uwbox"><b>已經有糖尿病，還能保嗎？</b>看控制得好不好、有沒有併發症。控制良好、沒有併發症，部分商品承保機率高（例如樂齡守護、美愛康泰）；已經併發腎病變、洗腎，大多很難（例如樂康愛案例：承保機率極低）。<b>結果一律以公司核保為準。</b></div>
+   <div class="sub">保障能不能賠，以各商品條款定義為準；這張只是幫你想到「這個病會走到哪裡、哪種保障接得住」。</div>`;
+}
 function uwHTML() {
   const sec = (t, body, sub = '') => `<div class="sec uwsec"><h2>${t}${sub ? ` <span class="sub">${sub}</span>` : ''}</h2>${body}</div>`;
   return `<div class="uwpage"><div class="uwhead"><h1>核保重點 <span class="pill">草稿</span></h1><div class="note">只在工作手冊，不放公開網站。核保結果<b>一律以公司審核為準</b>；對客戶不說「放寬承保」、「可以除外」，只說「送公司評估」。</div></div>
    ${sec('科別對照表', `<div class="uwbodywrap">${uwBodySVG()}</div><input id="uwQ" class="uwq" placeholder="打關鍵字找，例如：洗腎、類固醇、腎臟" autocomplete="off"><div class="scroll"><table class="cftab uwtab"><tr><th>科別</th><th>簡報列為承保機率低的病</th><th>病的性質</th><th>常聽到的治療、用藥</th><th>身體系統</th></tr>${UW_DEPT.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
     <div class="sub">見面時問：「平常有固定看哪一科嗎？」聽到上面任何一格，就先記下來，送件前跟核保確認。這張表只舉例，不是全部。</div>`, '問「固定看哪一科」最好開口')}
+  ${sec('糖尿病併發症地圖', uwDmHTML(), '跟客戶聊時指著講：一種病，會用到好幾種保障')}
   <div class="uwgrid">
   ${sec('簡報案例', `<table class="cftab"><tr><th>情況</th><th>結果</th></tr>
     <tr><td>高血壓，有吃藥控制良好，沒有併發症</td><td class="uwok">承保機率高</td></tr>
