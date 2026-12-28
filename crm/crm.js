@@ -112,7 +112,7 @@ const Mock = {
 };
 
 /* ================= 資料庫（記憶體中明文，存檔時加密） ================= */
-const COLLS = ['cases', 'notes', 'files', 'clients', 'settings', 'calls', 'rels', 'gevents', 'gifts'];
+const COLLS = ['cases', 'notes', 'files', 'clients', 'settings', 'calls', 'rels', 'gevents', 'gifts', 'logs'];
 const emptyDb = () => Object.fromEntries([['v', 1], ...COLLS.map((c) => [c, {}])]);
 const PILL_LABEL = { synced: '✓ 已儲存', saving: '儲存中…', pending: '儲存中…', offline: '⚠ 離線，已存在這台裝置', editing: '編輯中…（離開欄位就會儲存）' };
 function savePill(s) {
@@ -240,6 +240,7 @@ function getImg(fileId) { if (!imgCache.has(fileId)) imgCache.set(fileId, Files.
 
 /* ================= 選項 ================= */
 const ICON = {
+  log: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h5M8 17h8"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-4-5-1.5S9.5 8 12 8zm0 0c1.5-3 5-4 5-1.5S14.5 8 12 8z"/></svg>',
@@ -255,7 +256,7 @@ const ICON = {
   print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>',
   msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
-const NAV = [['quick', '快查', 'bolt'], ['clients', '客戶', 'user'], ['cases', '案件', 'folder'], ['calls', '服務件', 'phone'], ['refs', '理賠參考', 'book'], ['uw', '核保重點', 'shield'], ['quiz', '練習', 'quiz'], ['dm', 'DM', 'print'], ['calc', '試算', 'calc'], ['sop', 'SOP', 'list'], ['tpl', '範本', 'msg'], ['gifts', '送禮', 'gift']];
+const NAV = [['quick', '快查', 'bolt'], ['clients', '客戶', 'user'], ['cases', '案件', 'folder'], ['calls', '服務件', 'phone'], ['log', '紀錄', 'log'], ['refs', '理賠參考', 'book'], ['uw', '核保重點', 'shield'], ['quiz', '練習', 'quiz'], ['dm', 'DM', 'print'], ['calc', '試算', 'calc'], ['sop', 'SOP', 'list'], ['tpl', '範本', 'msg'], ['gifts', '送禮', 'gift']];
 const DEFAULT_CATS = ['理賠', '建議書', '新契約', '保全', '保費', '保校', '服務', '其他'];
 const CATS = [...DEFAULT_CATS]; // 可以在 App 裡自己改，存在設定裡
 // 分類分兩層：大類（照公司拜訪事件）› 小類（案件、SOP、範本共用）
@@ -439,7 +440,7 @@ const linkify = (html) => html.replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href=
 
 /* ================= 狀態與畫面 ================= */
 const S = { ccolHide: (() => { try { return localStorage.getItem('crm-ccolhide') === '1'; } catch (e) { return false; } })(), railMini: (() => { try { return localStorage.getItem('crm-railmini') === '1'; } catch (e) { return false; } })(), ginvOpen: false, gview: 'table', kcolHide: (() => { try { return localStorage.getItem('crm-kcolhide') === '1'; } catch (e) { return false; } })(), kfold: (() => { try { return localStorage.getItem('crm-kfold') === '1'; } catch (e) { return false; } })(), ktable: true, kprog: '全部', kmark: '全部', ksort: 'no', kview: 'prog', kedit: false, kfromTable: false, kar: '全部', klv: '全部', gev: null, gtype: '全部', gst: '全部', gedit: false, view: 'calls' /* 年底服務件期間：打開先到服務件總表；之後改回 'cases' */, showHealth: false, tplGroup: '全部', tplCat: '全部', ksel: null, kst: '全部', kres: '', script: null, ccat: '全部', csel: null, showIds: false, sel: null, refSel: null, cat: '全部', q: '', refItem: '全部', refCause: '全部', cg: '全部', tg: '全部', sg: '全部', sc: '全部', sk: '', st: '', showDetail: false };
-const NAV_KEYS = ['kdtab', 'view', 'ktable', 'kview', 'ksel', 'showDetail', 'kcalling', 'khist', 'kqSnap', 'kcur', 'kmark', 'kar', 'klv', 'kprog', 'kst', 'kfromTable', 'sel', 'csel']; // 更新或重開後回到原本的頁面（30 分鐘內）
+const NAV_KEYS = ['lgMode', 'lgF', 'lgYM', 'lgDay', 'kdtab', 'view', 'ktable', 'kview', 'ksel', 'showDetail', 'kcalling', 'khist', 'kqSnap', 'kcur', 'kmark', 'kar', 'klv', 'kprog', 'kst', 'kfromTable', 'sel', 'csel']; // 更新或重開後回到原本的頁面（30 分鐘內）
 try { const nv = JSON.parse(localStorage.getItem('crm-nav') || 'null'); if (nv && Date.now() - nv.t < 30 * 60000) NAV_KEYS.forEach((k) => { if (k in nv) S[k] = nv[k]; }); } catch (e) { }
 const cases = () => Vault.all('cases');
 const localDay = (d = new Date()) => { const t = new Date(d); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
@@ -484,6 +485,7 @@ const App = {
     else if (v === 'quiz') h += '<section class="wide">' + quizHTML() + '</section>';
     else if (v === 'dm') h += '<section class="wide">' + dmHTML() + '</section>';
     else if (v === 'calc') h += '<section class="wide">' + calcHTML() + '</section>';
+    else if (v === 'log') h += '<section class="wide">' + logHTML() + '</section>';
     else if (v === 'sop') h += '<section class="wide">' + notesHTML('sop') + '</section>';
     else if (v === 'quick') h += '<section class="wide">' + quickHTML() + '</section>';
     else if (v === 'tpl') h += '<section class="wide">' + notesHTML('tpl') + '</section>';
@@ -2264,6 +2266,7 @@ function clientDetailHTML() {
   <div class="sec"><h2>案件 <button class="btn" data-act="ccase" style="padding:4px 10px;font-size:13px">＋ 新增${S.ccat !== '全部' ? esc(S.ccat) : '案件'}</button></h2>
    ${cs.length ? `<div class="chips">${['全部', ...CATS.filter((k) => cs.some((c) => c.cat === k))].map((k) => `<button class="chip${S.ccat === k ? ' on' : ''}" data-ccat="${k}">${k} <span class="cnt">${k === '全部' ? cs.length : cs.filter((c) => c.cat === k).length}</span></button>`).join('')}</div>` : ''}
    ${cs.length ? cs.filter((c) => S.ccat === '全部' || c.cat === S.ccat).map((c) => `<button class="item${itemCls(c.status)}" data-gocase="${c.id}"><span class="t"><span>${esc(c.title || '未命名')}</span><span class="pill ${pillCls(c.status)}">${c.status}</span></span>${casePeopleLine(c, x.id)}<span class="s">${fmtDay(caseDate(c))} · ${esc(caseSummary(c))}${c.next ? ' · 下一步：' + esc(c.next) : ''}</span></button>`).join('') : '<div class="sub">還沒有案件。</div>'}</div>
+  ${(() => { const L = logs().filter((r) => (r.clientIds || []).includes(x.id)).sort(logSort); return `<div class="sec"><h2>紀錄 <button class="btn" data-lgnew="work" style="padding:4px 10px;font-size:13px">＋ 工作紀錄</button></h2>${L.length ? `<div class="lglist">${L.slice(0, 10).map(logCard).join('')}</div>` : '<div class="sub">還沒有連到這位客戶的紀錄</div>'}</div>`; })()}
   <div class="actions"><button class="btn pri savebtn" data-act="savenow">儲存</button><button class="btn danger" data-act="delclient">刪除客戶</button></div>`;
 }
 const isPdf = (d) => d.type === 'pdf';
@@ -2638,6 +2641,93 @@ function dmHTML() {
    <div class="sub dmnote">虛線框＝還沒有 DM。「官網版」是官網抓的，可能不是最新版；最新版放進電腦的商品資料夾，再請 Claude 換上來。分享給客戶時要傳完整 DM。</div>
    <div class="qztri"><div class="qzleft"><div class="qzpyr">${band('top', 'w1')}${band('mid', 'w2')}${band('low', 'w3')}</div><div class="qzpc">${band('pc', '')}</div></div><div class="qzsb">${band('life', '')}${band('save', '')}${band('inv', '')}</div></div></div>`;
 }
+// 紀錄：一般（碎碎念）、早會（CSN、心得分享、專題、其他）、工作（訪客、客戶案件…）；時間軸／月曆兩種看法
+const LOG_T = { note: { l: '一般', c: '#9a7b4f', subs: [] }, meet: { l: '早會', c: '#2f7a3e', subs: ['CSN', '心得分享', '專題', '其他'] }, work: { l: '工作', c: '#b5532e', subs: ['訪客', '客戶案件', '行政', '其他'] } };
+const logs = () => Vault.all('logs');
+const logSort = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.time || '').localeCompare(a.time || '') || (b.createdAt || '').localeCompare(a.createdAt || '');
+const logWho = (r) => (r.clientIds || []).map((id) => Vault.get('clients', id)?.name).filter(Boolean);
+const logDay = (s) => { const d = new Date(s + 'T00:00'); return `${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`; };
+function logCard(r) {
+  const T = LOG_T[r.type] || LOG_T.note, who = logWho(r), cs = r.caseId && Vault.get('cases', r.caseId), nf = (r.files || []).length;
+  return `<button class="lgcard" data-lgopen="${r.id}" style="--lc:${T.c}"><div class="lgh"><b><span class="lgtag">${T.l}${r.sub ? '・' + esc(r.sub) : ''}</span>${esc(r.title || (r.text || '').split('\n')[0].slice(0, 30) || '（沒有標題）')}</b><small>${logDay(r.date)}${r.time ? ' ' + esc(r.time) : ''}</small></div>
+   ${r.text && r.title ? `<div class="lgt">${esc(r.text)}</div>` : ''}${who.length || cs || nf ? `<div class="lgm">${who.map((n) => `<span>👤 ${esc(n)}</span>`).join('')}${cs ? `<span>📁 ${esc(cs.title || cs.client || '案件')}</span>` : ''}${nf ? `<span>📎 ${nf}</span>` : ''}</div>` : ''}</button>`;
+}
+function logHTML() {
+  const f = S.lgF || 'all', mode = S.lgMode || 'tl', all = logs(), L = all.filter((r) => f === 'all' || r.type === f).sort(logSort);
+  const head = `<div class="colhead"><h1>紀錄 <span style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(LOG_T).map(([k, t]) => `<button class="btn" data-lgnew="${k}" style="--lc:${t.c}">＋ ${t.l}</button>`).join('')}</span></h1>
+   <div class="lgbar"><div class="chips">${[['all', '全部'], ...Object.entries(LOG_T).map(([k, t]) => [k, t.l])].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-lgf="${k}">${l} <span class="cnt">${k === 'all' ? all.length : all.filter((r) => r.type === k).length}</span></button>`).join('')}</div>
+   <span class="seg2">${[['tl', '時間軸'], ['cal', '月曆']].map(([k, l]) => `<button class="btn sm${mode === k ? ' pri' : ''}" data-lgmode="${k}">${l}</button>`).join('')}</span></div></div>`;
+  if (mode === 'cal') return `<div class="lgpage">${head}${logCalHTML(L)}</div>`;
+  if (!L.length) return `<div class="lgpage">${head}<div class="empty">還沒有紀錄。按上面的「＋ 一般／早會／工作」寫第一筆。</div></div>`;
+  let mo = '', h = '';
+  L.forEach((r) => { const m = (r.date || '').slice(0, 7); if (m !== mo) { mo = m; h += `<div class="lgmo">${+m.slice(0, 4)} 年 ${+m.slice(5)} 月</div>`; } h += logCard(r); });
+  return `<div class="lgpage">${head}<div class="lglist">${h}</div></div>`;
+}
+function logCalHTML(L) {
+  const t = localDay(), ym = S.lgYM || t.slice(0, 7), [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), pad = first.getDay();
+  const by = {}; L.forEach((r) => { if ((r.date || '').startsWith(ym)) (by[r.date] = by[r.date] || []).push(r); });
+  const sel = S.lgDay && S.lgDay.startsWith(ym) ? S.lgDay : (t.startsWith(ym) ? t : '');
+  const cells = Array.from({ length: pad }, () => '<div class="lgc0"></div>').concat(Array.from({ length: days }, (_, i) => { const ds = `${ym}-${String(i + 1).padStart(2, '0')}`, R = (by[ds] || []).sort(logSort).reverse();
+    return `<button class="lgc${ds === t ? ' today' : ''}${ds === sel ? ' on' : ''}" data-lgday="${ds}"><i>${i + 1}</i>${R.slice(0, 3).map((r) => `<span style="--lc:${(LOG_T[r.type] || LOG_T.note).c}">${esc(r.title || (r.text || '').split('\n')[0] || r.sub || LOG_T[r.type]?.l || '')}</span>`).join('')}${R.length > 3 ? `<em>+${R.length - 3}</em>` : ''}</button>`; }));
+  const shift = (n) => { const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const D = sel ? (by[sel] || []).sort(logSort) : [];
+  return `<div class="lgcal"><div class="lgcalh"><button class="btn sm" data-lgym="${shift(-1)}">‹</button><b>${y} 年 ${m} 月</b><button class="btn sm" data-lgym="${shift(1)}">›</button><button class="btn sm" data-lgym="${t.slice(0, 7)}">今天</button></div>
+   <div class="lggrid">${[...'日一二三四五六'].map((w) => `<div class="lgw">${w}</div>`).join('')}${cells.join('')}</div></div>
+   ${sel ? `<div class="lgdayh"><b>${logDay(sel)}</b>${Object.entries(LOG_T).map(([k, tt]) => `<button class="btn sm" data-lgnew="${k}" data-lgd="${sel}">＋ ${tt.l}</button>`).join('')}</div><div class="lglist">${D.map(logCard).join('') || '<div class="sub" style="padding:8px">這天沒有紀錄</div>'}</div>` : ''}`;
+}
+function openLog(id, type, date, cid) {
+  const old = id && Vault.get('logs', id), r = old ? JSON.parse(JSON.stringify(old)) : { type: type || 'note', sub: type === 'work' && cid ? '客戶案件' : '', date: date || localDay(), time: nowHM(), title: '', text: '', clientIds: cid ? [cid] : [], caseId: '', files: [] }, added = [];
+  const cl = clients().filter((c) => c.name).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+  ov.innerHTML = `<div class="ov"><div class="ovhead"><h2>${old ? '編輯' : '新增'}紀錄</h2>${old ? '<button class="btn danger" id="lgDel">刪除</button>' : ''}<button class="btn" id="lgX">取消</button><button class="btn pri" id="lgOk">儲存</button></div>
+   <div class="ovbody" style="flex-direction:column;max-width:760px;margin:0 auto;width:100%">
+    <div class="lgtypes" id="lgType"></div><div class="chips" id="lgSub"></div>
+    <div class="grid2"><label class="f">日期<input type="date" id="lgDate" value="${esc(r.date)}"></label><label class="f">時間<input type="time" id="lgTime" value="${esc(r.time || '')}"></label></div>
+    <label class="f">標題<input id="lgTitle" value="${esc(r.title)}" placeholder="可以不寫，會用內容第一行"></label>
+    <label class="f">內容<textarea id="lgText" class="grow" rows="8" placeholder="想到什麼就寫">${esc(r.text)}</textarea></label>
+    <div id="lgHint" class="sub"></div>
+    <div class="sec" id="lgLink"><h2>連結 <span class="sub">客戶、案件</span></h2><div class="chips" id="lgWho"></div>
+     <div class="grid2"><label class="f">加客戶<input id="lgAddC" list="lgCl" placeholder="打名字選"><datalist id="lgCl">${cl.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist></label>
+     <label class="f">案件<select id="lgCase"><option value="">（不連結）</option>${cases().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 200).map((c) => `<option value="${c.id}"${c.id === r.caseId ? ' selected' : ''}>${esc([c.client, c.title || c.cat].filter(Boolean).join('・'))}</option>`).join('')}</select></label></div></div>
+    <div class="sec"><h2>附件 <span class="sub">照片、PDF、簡報檔，加密存在你的雲端硬碟</span></h2><div class="nimgs edit" id="lgFiles"></div>
+     <div class="actions"><label class="btn">＋ 加檔案<input type="file" id="lgAdd" multiple hidden></label></div></div>
+   </div></div>`;
+  const drawType = () => { $('lgType').innerHTML = Object.entries(LOG_T).map(([k, t]) => `<button type="button" class="btn${r.type === k ? ' pri' : ''}" data-t="${k}">${t.l}</button>`).join('');
+    const subs = LOG_T[r.type].subs; if (!subs.includes(r.sub)) r.sub = '';
+    $('lgSub').innerHTML = subs.map((s) => `<button type="button" class="chip${r.sub === s ? ' on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+    $('lgHint').textContent = r.type === 'meet' ? '簡報可以直接附在下面。想要重點整理：把檔案傳給 Claude，整理好的重點貼回「內容」。' : '';
+    $('lgLink').hidden = r.type === 'meet';
+    $('lgType').querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { r.type = b.dataset.t; drawType(); }));
+    $('lgSub').querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => { r.sub = r.sub === b.dataset.s ? '' : b.dataset.s; drawType(); })); };
+  const drawWho = () => { $('lgWho').innerHTML = (r.clientIds || []).map((cid) => `<button type="button" class="chip on" data-w="${cid}">👤 ${esc(Vault.get('clients', cid)?.name || '?')} ✕</button>`).join('') || '<span class="sub">還沒連結客戶</span>';
+    $('lgWho').querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { r.clientIds = r.clientIds.filter((x) => x !== b.dataset.w); drawWho(); })); };
+  const drawFiles = () => { const box = $('lgFiles'); box.innerHTML = r.files.map((f, i) => `<div class="nimgwrap"><button class="nimg${f.type === 'img' ? '' : ' pdfmini'}" data-v="${i}">${f.type === 'img' ? `<img data-fid="${f.fileId}" alt="">` : esc((f.name.split('.').pop() || '檔').toUpperCase().slice(0, 4))}</button><button class="nimgdel" data-d="${i}" aria-label="移除">✕</button></div>`).join('') || '<span class="sub">還沒有附件</span>';
+    box.querySelectorAll('img[data-fid]').forEach(async (im) => { const u = await Files.url(im.dataset.fid).catch(() => null); if (u && im.isConnected) im.src = u; });
+    box.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => logFileOpen(r.files[+b.dataset.v])));
+    box.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { const [f] = r.files.splice(+b.dataset.d, 1); if (f) Files.remove(f.fileId); drawFiles(); })); };
+  drawType(); drawWho(); drawFiles();
+  $('lgAddC').onchange = (e) => { const c = cl.find((x) => x.name === e.target.value.trim()); if (c && !r.clientIds.includes(c.id)) { r.clientIds.push(c.id); drawWho(); } e.target.value = ''; };
+  $('lgAdd').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; for (const f of fs) { const img = /^image\//.test(f.type), blob = img ? await shrink(f) : new Blob([await f.arrayBuffer()], { type: f.type || 'application/octet-stream' }); if (!blob) continue;
+    const fileId = await Files.add(blob, f.name || '附件'); added.push(fileId); r.files.push({ fileId, name: f.name || '附件', type: img ? 'img' : /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name) ? 'pdf' : 'file' }); drawFiles(); } };
+  const close = () => { ov.innerHTML = ''; };
+  $('lgX').onclick = () => { added.forEach((x) => Files.remove(x)); close(); };
+  if (old) $('lgDel').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = '再按一次確定刪除'; return; } (old.files || []).forEach((f) => Files.remove(f.fileId)); Vault.del('logs', old.id); close(); App.render(); toast('已刪除'); };
+  $('lgOk').onclick = () => { r.date = $('lgDate').value || localDay(); r.time = $('lgTime').value; r.title = $('lgTitle').value.trim(); r.text = $('lgText').value.trim(); r.caseId = r.type === 'meet' ? '' : $('lgCase').value; if (r.type === 'meet') r.clientIds = [];
+    if (!r.title && !r.text && !r.files.length) { toast('還沒寫內容'); return; }
+    if (old) (old.files || []).filter((f) => !r.files.some((x) => x.fileId === f.fileId)).forEach((f) => Files.remove(f.fileId));
+    Vault.put('logs', r); S.lgDay = r.date; close(); App.render(); toast('紀錄已儲存'); };
+}
+function logFileOpen(f) { Files.url(f.fileId).then((u) => { if (!u) { toast('檔案還沒下載下來，等一下再試'); return; }
+  if (f.type === 'img' || f.type === 'pdf') { kSvcView(f); return; }
+  const a = document.createElement('a'); a.href = u; a.download = f.name || '附件'; document.body.appendChild(a); a.click(); a.remove(); }); }
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lgopen],[data-lgnew],[data-lgf],[data-lgmode],[data-lgym],[data-lgday]'); if (!b) return; const d = b.dataset;
+  if (d.lgopen) openLog(d.lgopen);
+  else if (d.lgnew) openLog(null, d.lgnew, d.lgd || (S.view === 'log' && S.lgMode === 'cal' && S.lgDay) || localDay(), S.view === 'clients' ? S.csel : '');
+  else if (d.lgf) { S.lgF = d.lgf; App.render(); }
+  else if (d.lgmode) { S.lgMode = d.lgmode; App.render(); }
+  else if (d.lgym) { S.lgYM = d.lgym; S.lgDay = d.lgym === localDay().slice(0, 7) ? localDay() : d.lgym + '-01'; App.render(); }
+  else if (d.lgday) { S.lgDay = d.lgday; App.render(); }
+});
 // 試算：給年齡、性別，一次算好幾個方案（目前：美愛康泰）。費率表從業務員須知整理，匯入後加密存放，不寫在程式裡
 const CALC_DISC = { 2: [[60000, 1], [40000, 0.5]], 6: [[100000, 3], [60000, 2], [20000, 1]], 8: [[75000, 3], [45000, 2], [15000, 1]] }, CALC_CAP = { 2: 2, 6: 4, 8: 4 }; // 高保費折減（看年繳化保費，美元）＋自動轉帳 1%
 function calcWW(rate, budget, yrs) { // 預算（美元／年）內最大保額：每千美元一級，1 萬～330 萬
